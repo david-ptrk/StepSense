@@ -8,13 +8,13 @@ import { useStepCounter } from "@/hooks/use-step-counter";
 
 const STATUS_MESSAGES = {
   loading: 'Starting step sensor…',
-  ready: 'Counting steps since you opened the app',
+  ready: "Today's steps",
   denied: 'Permission denied. Enable Physical activity for StepSense in your phone settings.',
   unavailable: 'This phone has no step sensor.',
 } as const;
 
 export default function HomeScreen() {
-  const { steps, status } = useStepCounter();
+  const { steps, status, sync } = useStepCounter();
   
   return (
     <ThemedView style={styles.container}>
@@ -28,6 +28,9 @@ export default function HomeScreen() {
           </ThemedText>
           <ThemedText type="small" style={styles.message}>
             {STATUS_MESSAGES[status]}
+          </ThemedText>
+          <ThemedText type="small">
+            Sync: {sync}
           </ThemedText>
         </ThemedView>
       </SafeAreaView>
