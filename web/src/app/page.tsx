@@ -1,69 +1,111 @@
-import Image from "next/image";
+import { Suspense } from 'react';
+import { connection } from 'next/server';
+import { desc } from 'drizzle-orm';
+import { db } from '@/db';
+import { dailySteps } from '@/db/schema';
+
+const GOAL = 10000;
+const DAYS = 14;
+
+function dateKey(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+async function Dashboard() {
+  await connection(); // read fresh data on every request
+  
+  const rows = db
+    .select()
+    .from(dailySteps)
+    .orderBy(desc(dailySteps.date))
+    .limit(DAYS)
+    .all();
+  const byDate = new Map(rows.map((r) => [r.date, r.steps]));
+  
+  // The last 14 days, with 0 for days that have no row
+  const days = Array.from({ length: DAYS }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (DAYS - 1- i));
+    const key = dateKey(d);
+    return {
+      key,
+      label: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      steps: byDate.get(key) ?? 0,
+    };
+  });
+  
+  const today = days[days.length - 1];
+  const activeDays = days.filter((d) => d.steps > 0);
+  const total = days.reduce((sum, d) => sum + d.steps, 0);
+  const average = activeDays.length ? Math.round(total / activeDays.length) : 0;
+  const best = days.reduce((a, b) => (b.steps > a.steps ? b : a));
+  const max = Math.max(GOAL, ...days.map((d) => d.steps));
+  const progress = Math.min(100, Math.round((today.steps / GOAL) * 100));
+  
+  return (
+    <>
+      <section className="rounded-2xl border border-black/10 p-6 dark:border-white/15">
+        <p className="text-sm opacity-60">Today</p>
+        <p className="text-5xl font-bold">{today.steps.toLocaleString()}</p>
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+          <div className="h-full bg-emerald-500" style={{ width: `${progress}%` }} />
+        </div>
+        <p className="mt-2 text-sm opacity-60">
+          {progress}% of {GOAL.toLocaleString()} step goal
+        </p>
+      </section>
+      
+      <section className="grid grid-cols-3 gap-4">
+        <Stat label={`${DAYS}-day total`} value={total.toLocaleString()} />
+        <Stat label="Daily average" value={average.toLocaleString()} />
+        <Stat label="Best day" value={best.steps.toLocaleString()} />
+      </section>
+      
+      <section className="rounded-2xl border border-black/10 p-6 dark:border-white/15">
+        <p className="mb-4 text-sm opacity-60">Last {DAYS} days</p>
+        <div className="relative flex h-48 items-end gap-1.5">
+          <div
+            className="absolute left-0 right-0 border-t border-dashed border-emerald-500/60"
+            style={{ bottom: `${(GOAL / max) * 100}%` }}
+          />
+          {days.map((d) => (
+            <div key={d.key} className="flex h-full flex-1 flex-col justify-end" title={`${d.key}: ${d.steps}`}>
+              <div
+                className={d.steps >= GOAL ? 'bg-emerald-500' : 'bg-sky-500'}
+                style={{ height: `${(d.steps / max) * 100}%`, minHeight: d.steps ? 2 : 0 }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex gap-1.5 text-xs opacity-60">
+          {days.map((d) => (
+            <span key={d.key} className="flex-1 text-center">
+              {d.label}
+            </span>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-black/10 p-4 dark:border-white/15">
+      <p className="text-xs opacity-60">{label}</p>
+      <p className="text-xl font-semibold">{value}</p>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+      <h1 className="text-2xl font-bold">StepSense</h1>
+      <Suspense fallback={<p className="opacity-60">Loading…</p>}>
+        <Dashboard />
+      </Suspense>
+    </main>
   );
 }
