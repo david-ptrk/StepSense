@@ -1,8 +1,31 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, unique } from 'drizzle-orm/sqlite-core';
 
-export const dailySteps = sqliteTable('daily_steps', {
+export const users = sqliteTable('users', {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    date: text('date').notNull().unique(), // local date, e.g. "2026-12-02"
-    steps: integer('steps').notNull().default(0),
-    updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+    email: text('email').notNull().unique(),
+    passwordHash: text('password_hash').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
+
+export const sessions = sqliteTable('sessions', {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+        .notNull()
+        .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+});
+
+export const dailySteps = sqliteTable(
+    'daily_steps',
+    {
+        id: integer('id').primaryKey({ autoIncrement: true }),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        date: text('date').notNull(), // local date, e.g. "2026-12-02"
+        steps: integer('steps').notNull().default(0),
+        updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+    },
+    (t) => [unique().on(t.userId, t.date)],
+);
