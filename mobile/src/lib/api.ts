@@ -22,3 +22,16 @@ export async function saveSteps(steps: number) {
     });
     if (!res.ok) throw new Error(`POST /api/steps failed: ${res.status}`);
 }
+
+export type DayRecord = {
+    id: number;
+    date: string; // "2026-12-02"
+    steps: number;
+    updatedAt: string;
+};
+
+export async function fetchHistory(): Promise<DayRecord[]> {
+    const res = await fetch(`${BASE_URL}/api/steps`);
+    if (!res.ok) throw new Error(`GET /api/steps failed: ${res.status}`);
+    return res.json();
+}
