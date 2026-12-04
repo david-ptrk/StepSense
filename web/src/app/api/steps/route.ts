@@ -1,16 +1,21 @@
 import { connection } from 'next/server';
-import { desc } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
+import { getUserFromRequest } from '@/lib/auth';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-// GET /api/steps -> last 30 days, newest first
-export async function GET() {
+// GET /api/steps -> this user's last 30 days, newest first
+export async function GET(request: Request) {
     await connection(); // read the database on every request, never prerender
+    const user = getUserFromRequest(request);
+    if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
+    
     const rows = db
         .select()
         .from(dailySteps)
+        .where(eq(dailySteps.userId, user.id))
         .orderBy(desc(dailySteps.date))
         .limit(30)
         .all();
@@ -18,8 +23,10 @@ export async function GET() {
 }
 
 // POST /api/steps  { "date": "2026-12-02", "steps": 4200 }
-// Creates the day's row, or updates it if it already exists.
 export async function POST(request: Request) {
+    const user = getUserFromRequest(request);
+    if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
+    
     let body: unknown;
     try {
         body = await request.json();
@@ -43,8 +50,11 @@ export async function POST(request: Request) {
     
     const now = new Date();
     db.insert(dailySteps)
-        .values({ date, steps, updatedAt: now })
-        .onConflictDoUpdate({ target: dailySteps.date, set: { steps, updatedAt: now } })
+        .values({ userId: user.id, date, steps, updatedAt: now })
+        .onConflictDoUpdate({
+            target: [dailySteps.userId, dailySteps.date],
+            set: { steps, updatedAt: now },
+        })
         .run();
     
     return Response.json({ ok: true, date, steps });
