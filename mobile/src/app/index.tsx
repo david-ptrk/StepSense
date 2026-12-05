@@ -1,10 +1,11 @@
-import { StyleSheet } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStepCounter } from "@/hooks/use-step-counter";
+import { useSession } from "@/lib/session";
 
 const STATUS_MESSAGES = {
   loading: 'Starting step sensor…',
@@ -15,6 +16,7 @@ const STATUS_MESSAGES = {
 
 export default function HomeScreen() {
   const { steps, status, sync } = useStepCounter();
+  const { signOut } = useSession();
   
   return (
     <ThemedView style={styles.container}>
@@ -32,6 +34,10 @@ export default function HomeScreen() {
           <ThemedText type="small">
             Sync: {sync}
           </ThemedText>
+          
+          <Pressable onPress={signOut}>
+            <ThemedText type="small">Log out</ThemedText>
+          </Pressable>
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
