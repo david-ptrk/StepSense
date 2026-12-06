@@ -84,3 +84,20 @@ export async function saveSteps(steps: number) {
     });
     if (!res.ok) throw new Error(`POST /api/steps failed: ${res.status}`);
 }
+
+export async function fetchGoal(): Promise<number> {
+    const res = await request('/api/me');
+    if (!res.ok) throw new Error(`GET /api/me failed: ${res.status}`);
+    const data = await res.json();
+    return data.user.dailyGoal;
+}
+
+export async function saveGoal(goal: number): Promise<number> {
+    const res = await request('/api/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ dailyGoal: goal }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'Could not save goal');
+    return data.user.dailyGoal;
+}

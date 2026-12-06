@@ -3,8 +3,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { GoalCard } from "@/components/goal-card";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStepCounter } from "@/hooks/use-step-counter";
+import { useGoal } from "@/hooks/use-goal";
 import { useSession } from "@/lib/session";
 
 const STATUS_MESSAGES = {
@@ -16,6 +18,7 @@ const STATUS_MESSAGES = {
 
 export default function HomeScreen() {
   const { steps, status, sync } = useStepCounter();
+  const { goal, update } = useGoal();
   const { signOut } = useSession();
   
   return (
@@ -34,6 +37,7 @@ export default function HomeScreen() {
           <ThemedText type="small">
             Sync: {sync}
           </ThemedText>
+          <GoalCard steps={steps} goal={goal} onSave={update} />
           
           <Pressable onPress={signOut}>
             <ThemedText type="small">Log out</ThemedText>
