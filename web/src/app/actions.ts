@@ -3,12 +3,15 @@
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import {
     SESSION_COOKIE,
     createSession,
     deleteSession,
+    getCurrentUser,
     hashPassword,
     verifyPassword,
 } from '@/lib/auth';
@@ -69,4 +72,15 @@ export async function logoutAction() {
     if (token) deleteSession(token);
     jar.delete(SESSION_COOKIE);
     redirect('/login');
+}
+
+export async function updateGoalAction(formData: FormData) {
+    const user = await getCurrentUser();
+    if (!user) redirect('/login');
+    
+    const goal = Number(formData.get('goal'));
+    if (!Number.isInteger(goal) || goal < 1000 || goal > 100000) return;
+    
+    db.update(users).set({ dailyGoal: goal }).where(eq(users.id, user.id)).run();
+    revalidatePath('/'); // reload the dashboard with the new goal
 }

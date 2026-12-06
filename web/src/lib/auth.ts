@@ -44,7 +44,7 @@ export const SESSION_COOKIE = 'stepsense_session';
 
 function findUserByToken(token: string) {
     const row = db
-        .select({ id: users.id, email: users.email })
+        .select({ id: users.id, email: users.email, dailyGoal: users.dailyGoal })
         .from(sessions)
         .innerJoin(users, eq(users.id, sessions.userId))
         .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())))

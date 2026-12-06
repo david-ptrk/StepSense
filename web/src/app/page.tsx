@@ -4,10 +4,9 @@ import { desc, eq } from 'drizzle-orm';
 
 import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
-import { logoutAction } from './actions';
+import { logoutAction, updateGoalAction } from '@/app/actions';
 import { getCurrentUser } from '@/lib/auth';
 
-const GOAL = 10000;
 const DAYS = 14;
 
 function dateKey(d: Date) {
@@ -18,6 +17,8 @@ function dateKey(d: Date) {
 async function Dashboard() {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
+  
+  const goal = user.dailyGoal;
   
   const rows = db
     .select()
@@ -45,8 +46,8 @@ async function Dashboard() {
   const total = days.reduce((sum, d) => sum + d.steps, 0);
   const average = activeDays.length ? Math.round(total / activeDays.length) : 0;
   const best = days.reduce((a, b) => (b.steps > a.steps ? b : a));
-  const max = Math.max(GOAL, ...days.map((d) => d.steps));
-  const progress = Math.min(100, Math.round((today.steps / GOAL) * 100));
+  const max = Math.max(goal, ...days.map((d) => d.steps));
+  const progress = Math.min(100, Math.round((today.steps / goal) * 100));
   
   return (
     <>
@@ -66,8 +67,26 @@ async function Dashboard() {
           <div className="h-full bg-emerald-500" style={{ width: `${progress}%` }} />
         </div>
         <p className="mt-2 text-sm opacity-60">
-          {progress}% of {GOAL.toLocaleString()} step goal
+          {progress}% of {goal.toLocaleString()} step goal
         </p>
+        <form action={updateGoalAction} className="mt-3 flex items-center gap-2 text-sm">
+          <label htmlFor="goal" className='opacity-60'>
+            Daily goal
+          </label>
+          <input
+            id='goal'
+            name='goal'
+            type="number"
+            min={1000}
+            max={100000}
+            defaultValue={goal}
+            required
+            className='w-28 rounded-lg border border-black/20 bg-transparent p-2 dark:border-white/25'
+          />
+          <button type='submit' className='rounded-lg bg-sky-500 px-3 py-2 text-white'>
+            Save
+          </button>
+        </form>
       </section>
       
       <section className="grid grid-cols-3 gap-4">
@@ -81,12 +100,12 @@ async function Dashboard() {
         <div className="relative flex h-48 items-end gap-1.5">
           <div
             className="absolute left-0 right-0 border-t border-dashed border-emerald-500/60"
-            style={{ bottom: `${(GOAL / max) * 100}%` }}
+            style={{ bottom: `${(goal / max) * 100}%` }}
           />
           {days.map((d) => (
             <div key={d.key} className="flex h-full flex-1 flex-col justify-end" title={`${d.key}: ${d.steps}`}>
               <div
-                className={d.steps >= GOAL ? 'bg-emerald-500' : 'bg-sky-500'}
+                className={d.steps >= goal ? 'bg-emerald-500' : 'bg-sky-500'}
                 style={{ height: `${(d.steps / max) * 100}%`, minHeight: d.steps ? 2 : 0 }}
               />
             </div>
