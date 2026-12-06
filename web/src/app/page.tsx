@@ -1,8 +1,11 @@
-import { Suspense } from 'react';
-import { connection } from 'next/server';
-import { desc } from 'drizzle-orm';
+import { Suspense, use } from 'react';
+import { redirect } from 'next/navigation';
+import { desc, eq } from 'drizzle-orm';
+
 import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
+import { logoutAction } from './actions';
+import { getCurrentUser } from '@/lib/auth';
 
 const GOAL = 10000;
 const DAYS = 14;
@@ -13,11 +16,13 @@ function dateKey(d: Date) {
 }
 
 async function Dashboard() {
-  await connection(); // read fresh data on every request
+  const user = await getCurrentUser();
+  if (!user) redirect('/login');
   
   const rows = db
     .select()
     .from(dailySteps)
+    .where(eq(dailySteps.userId, user.id))
     .orderBy(desc(dailySteps.date))
     .limit(DAYS)
     .all();
@@ -45,6 +50,15 @@ async function Dashboard() {
   
   return (
     <>
+      <div className="flex items-center justify-between text-sm">
+        <span className="opacity-60">{user.email}</span>
+        <form action={logoutAction}>
+          <button type='submit' className='underline'>
+            Log out
+          </button>
+        </form>
+      </div>
+      
       <section className="rounded-2xl border border-black/10 p-6 dark:border-white/15">
         <p className="text-sm opacity-60">Today</p>
         <p className="text-5xl font-bold">{today.steps.toLocaleString()}</p>

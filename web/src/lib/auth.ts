@@ -2,6 +2,8 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { and, eq, gt } from 'drizzle-orm';
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
+import { cookies } from 'next/headers';
+import { connection } from "next/server";
 
 const SESSION_DAYS = 30;
 
@@ -38,18 +40,32 @@ export function createSession(userId: number) {
     return { token, expiresAt };
 }
 
-// Reads "Authorization: Bearer <token>" and returns the user, or null.
-export function getUserFromRequest(request: Request) {
-    const header = request.headers.get('authorization');
-    if (!header?.startsWith('Bearer ')) return null;
-    const token = header.slice('Bearer '.length);
-    
+export const SESSION_COOKIE = 'stepsense_session';
+
+function findUserByToken(token: string) {
     const row = db
         .select({ id: users.id, email: users.email })
         .from(sessions)
         .innerJoin(users, eq(users.id, sessions.userId))
         .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())))
         .get();
-    
     return row ?? null;
+}
+
+// Phone: reads "Authorization: Bearer <token>"
+export function getUserFromRequest(request: Request) {
+    const header = request.headers.get('authorization');
+    if (!header?.startsWith('Bearer ')) return null;
+    return findUserByToken(header.slice('Bearer '.length));
+}
+
+// Browser: reads the session cookie
+export async function getCurrentUser() {
+    await connection();
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    return token ? findUserByToken(token) : null;
+}
+
+export function deleteSession(token: string) {
+    db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token))).run();
 }
