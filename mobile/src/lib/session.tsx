@@ -8,7 +8,7 @@ import {
     useState,
 } from 'react';
 
-import { authenticate, setAuthToken, setUnauthorizedHandler } from '@/lib/api';
+import { authenticate, setAuthToken, setUnauthorizedHandler, logoutRequest } from '@/lib/api';
 
 const KEY = 'stepsense_token';
 
@@ -58,7 +58,10 @@ export function SessionProvider({ children}: { children: ReactNode }) {
         [applyToken],
     );
     
-    const signOut = useCallback(() => applyToken(null), [applyToken]);
+    const signOut = useCallback(async () => {
+        await logoutRequest();
+        await applyToken(null);
+    }, [applyToken]);
     
     return (
         <SessionContext.Provider value={{ token, loading, signIn, signOut }}>

@@ -56,6 +56,14 @@ export async function authenticate(
     return data.token;
 }
 
+export async function logoutRequest() {
+    try {
+        await request('/api/auth/logout', { method: 'POST' });
+    } catch {
+        // Offline? We still log out on the phone below.
+    }
+}
+
 export async function fetchHistory(): Promise<DayRecord[]> {
     const res = await request('/api/steps');
     if (!res.ok) {
