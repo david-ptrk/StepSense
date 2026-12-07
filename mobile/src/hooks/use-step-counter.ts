@@ -1,52 +1,87 @@
 import { useEffect, useRef, useState } from "react";
 import { Pedometer } from 'expo-sensors';
 
-import { fetchTodaySteps, saveSteps } from "@/lib/api";
+import { fetchStepsFor, saveSteps, todayKey } from "@/lib/api";
 
 type Status = 'loading' | 'ready' | 'denied' | 'unavailable';
 type Sync = 'syncing' | 'synced' | 'offline';
 
 export function useStepCounter() {
-    const [session, setSession] = useState(0); // steps since the app opened
-    const [base, setBase] = useState<number | null>(null); // today's saved total
+    const [total, setTotal] = useState(0);
     const [status, setStatus] = useState<Status>('loading');
     const [sync, setSync] = useState<Sync>('syncing');
     
-    const total = (base ?? 0) + session;
-    const latest = useRef(total);
+    const day = useRef(todayKey());
+    const base = useRef<number | null>(null);
+    const session = useRef(0);
+    const offset = useRef(0);
     const lastSaved = useRef<number | null>(null);
     
     useEffect(() => {
-        latest.current = total;
-    }, [total]);
-    
-    // 1. Load today's saved total (retry until the server answers)
-    useEffect(() => {
         let cancelled = false;
-        let timer: ReturnType<typeof setTimeout>;
-        const load = async () => {
+        let retryTimer: ReturnType<typeof setTimeout> | undefined;
+        let subscription: { remove: () => void } | undefined;
+        
+        const dayTotal = () => (base.current ?? 0) + session.current - offset.current;
+        
+        // Load the server's saved total for the current day (retry until it answers)
+        const loadBase = async () => {
+            const forDay = day.current;
             try {
-                const value = await fetchTodaySteps();
-                if (!cancelled) setBase(value);
+                const saved = await fetchStepsFor(forDay);
+                if (cancelled || forDay !== day.current) return; // the day changed while loading
+                base.current = saved;
+                lastSaved.current = saved;
+                setTotal(dayTotal());
+                setSync('synced');
             } catch {
-                if (!cancelled) {
-                    setSync('offline');
-                    timer = setTimeout(load, 5000);
-                }
+                if (cancelled) return;
+                setSync('offline');
+                retryTimer = setTimeout(loadBase, 5000);
             }
         };
-        load();
-        return () => {
-            cancelled = true;
-            clearTimeout(timer);
-        };
-    }, []);
-    
-    // 2. Listen to the step sensor
-    useEffect(() => {
-        let subscription: { remove: () => void } | undefined;
-        let cancelled = false;
         
+        // If the date changed, close out the old day and start the new one
+        const rollOverIfNeeded = () => {
+            const now = todayKey();
+            if (now === day.current) return;
+            
+            // 1. Save the finished day's final total under its own date
+            const finishedDay = day.current;
+            const finishedTotal = dayTotal();
+            if (base.current !== null && finishedTotal !== lastSaved.current) {
+                saveSteps(finishedDay, finishedTotal).catch(() => {});
+            }
+            
+            // 2. Start the new day at zero
+            offset.current = session.current;
+            base.current = null;
+            lastSaved.current = null;
+            day.current = now;
+            setTotal(0);
+            clearTimeout(retryTimer);
+            loadBase();
+        };
+        
+        // Every 10 seconds: check the date, then save the total if it changed
+        const interval = setInterval(async () => {
+            rollOverIfNeeded();
+            if (base.current == null) return; // never save before we know the server's value
+            
+            const value = dayTotal();
+            if (value === lastSaved.current) return;
+            
+            const forDay = day.current;
+            try {
+                await saveSteps(forDay, value);
+                if (forDay === day.current) lastSaved.current = value;
+                setSync('synced');
+            } catch {
+                setSync('offline');
+            }
+        }, 10000);
+        
+        // The step sensor
         (async () => {
             const available = await Pedometer.isAvailableAsync();
             if (cancelled) return;
@@ -54,39 +89,25 @@ export function useStepCounter() {
             
             const { granted } = await Pedometer.requestPermissionsAsync();
             if (cancelled) return;
-            if (!granted) {
-                setStatus('denied');
-                return;
-            }
+            if (!granted) return setStatus('denied');
             
             setStatus('ready');
-            subscription = Pedometer.watchStepCount((result) => setSession(result.steps));
+            subscription = Pedometer.watchStepCount((result) => {
+                rollOverIfNeeded(); // check the date before counting the new steps
+                session.current = result.steps;
+                setTotal(dayTotal());
+            });
         })();
+        
+        loadBase();
         
         return () => {
             cancelled = true;
+            clearTimeout(retryTimer);
+            clearInterval(interval);
             subscription?.remove();
         };
     }, []);
-    
-    // 3. Every 10 seconds, save the total if it changed
-    useEffect(() => {
-        if (base === null) return; // never save before we know the server's value
-        lastSaved.current = base;
-        setSync('synced');
-        const id = setInterval(async () => {
-            const value = latest.current;
-            if (value === lastSaved.current) return;
-            try {
-                await saveSteps(value);
-                lastSaved.current = value;
-                setSync('synced');
-            } catch {
-                setSync('offline');
-            }
-        }, 10000);
-        return () => clearInterval(id);
-    }, [base]);
     
     return { steps: total, status, sync };
 }

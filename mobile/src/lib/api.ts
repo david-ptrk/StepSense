@@ -72,15 +72,15 @@ export async function fetchHistory(): Promise<DayRecord[]> {
     return res.json();
 }
 
-export async function fetchTodaySteps(): Promise<number> {
+export async function fetchStepsFor(date: string): Promise<number> {
     const rows = await fetchHistory();
-    return rows.find((row) => row.date === todayKey())?.steps ?? 0;
+    return rows.find((row) => row.date === date)?.steps ?? 0;
 }
 
-export async function saveSteps(steps: number) {
+export async function saveSteps(date: string, steps: number) {
     const res = await request('/api/steps', {
         method: 'POST',
-        body: JSON.stringify({ date: todayKey(), steps }),
+        body: JSON.stringify({ date, steps }),
     });
     if (!res.ok) throw new Error(`POST /api/steps failed: ${res.status}`);
 }
