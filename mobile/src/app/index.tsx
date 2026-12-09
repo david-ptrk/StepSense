@@ -14,10 +14,11 @@ const STATUS_MESSAGES = {
   ready: "Today's steps",
   denied: 'Permission denied. Enable Physical activity for StepSense in your phone settings.',
   unavailable: 'This phone has no step sensor.',
+  paused: 'Counting is paused. Steps are not being recorded.',
 } as const;
 
 export default function HomeScreen() {
-  const { steps, status, sync } = useStepCounter();
+  const { steps, status, sync, tracking, setTracking } = useStepCounter();
   const { goal, update } = useGoal();
   const { signOut } = useSession();
   
@@ -37,6 +38,14 @@ export default function HomeScreen() {
           <ThemedText type="small">
             Sync: {sync}
           </ThemedText>
+          <Pressable
+            style={[styles.toggle, tracking ? styles.stop : styles.start]}
+            onPress={() => setTracking(!tracking)}
+          >
+            <ThemedText style={styles.toggleText}>
+              {tracking ? 'Stop counting' : 'Start counting'}
+            </ThemedText>
+          </Pressable>
           <GoalCard steps={steps} goal={goal} onSave={update} />
           
           <Pressable onPress={signOut}>
@@ -76,4 +85,12 @@ const styles = StyleSheet.create({
   message: {
     textAlign: 'center',
   },
+  toggle: {
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  stop: { backgroundColor: '#ef4444' },
+  start: { backgroundColor: '#22c55e' },
+  toggleText: { color: '#fff' },
 });

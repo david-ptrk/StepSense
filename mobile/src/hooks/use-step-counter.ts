@@ -1,28 +1,36 @@
-import { useEffect, useRef, useState } from "react";
+import * as SecureStore from 'expo-secure-store';
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pedometer } from 'expo-sensors';
 
 import { fetchStepsFor, saveSteps, todayKey } from "@/lib/api";
 
-type Status = 'loading' | 'ready' | 'denied' | 'unavailable';
+type Status = 'loading' | 'ready' | 'denied' | 'unavailable' | 'paused';
 type Sync = 'syncing' | 'synced' | 'offline';
+
+const TRACKING_KEY = 'stepsense_tracking';
 
 export function useStepCounter() {
     const [total, setTotal] = useState(0);
     const [status, setStatus] = useState<Status>('loading');
     const [sync, setSync] = useState<Sync>('syncing');
+    const [tracking, setTrackingState] = useState(true);
     
     const day = useRef(todayKey());
     const base = useRef<number | null>(null);
+    const carried = useRef(0);
     const session = useRef(0);
     const offset = useRef(0);
     const lastSaved = useRef<number | null>(null);
+    const controls = useRef<{ start: () => void; stop: () => void } | null>(null);
     
     useEffect(() => {
         let cancelled = false;
+        let wanted = false
+        let starting = false;
         let retryTimer: ReturnType<typeof setTimeout> | undefined;
         let subscription: { remove: () => void } | undefined;
         
-        const dayTotal = () => (base.current ?? 0) + session.current - offset.current;
+        const dayTotal = () => (base.current ?? 0) + carried.current + session.current - offset.current;
         
         // Load the server's saved total for the current day (retry until it answers)
         const loadBase = async () => {
@@ -55,6 +63,7 @@ export function useStepCounter() {
             
             // 2. Start the new day at zero
             offset.current = session.current;
+            carried.current = 0;
             base.current = null;
             lastSaved.current = null;
             day.current = now;
@@ -81,33 +90,83 @@ export function useStepCounter() {
             }
         }, 10000);
         
-        // The step sensor
-        (async () => {
-            const available = await Pedometer.isAvailableAsync();
-            if (cancelled) return;
-            if (!available) return setStatus('unavailable');
-            
-            const { granted } = await Pedometer.requestPermissionsAsync();
-            if (cancelled) return;
-            if (!granted) return setStatus('denied');
-            
-            setStatus('ready');
-            subscription = Pedometer.watchStepCount((result) => {
-                rollOverIfNeeded(); // check the date before counting the new steps
-                session.current = result.steps;
-                setTotal(dayTotal());
-            });
-        })();
+        const startSensor = async () => {
+            if (subscription || starting) return;
+            starting = true;
+            try {
+                const available = await Pedometer.isAvailableAsync();
+                if (cancelled || !wanted) return;
+                if (!available) return setStatus('unavailable');
+                
+                const { granted } = await Pedometer.requestPermissionsAsync();
+                if (cancelled || !wanted) return;
+                if (!granted) return setStatus('denied');
+                
+                // A new subscription counts from zero again
+                session.current = 0;
+                offset.current = 0;
+                subscription = Pedometer.watchStepCount((result) => {
+                    rollOverIfNeeded();
+                    session.current = result.steps;
+                    setTotal(dayTotal());
+                });
+                setStatus('ready');
+            } finally {
+                starting = false;
+            }
+        };
+        
+        const stopSensor = () => {
+            if (subscription) {
+                subscription.remove();
+                subscription = undefined;
+                // Keep what this subscription counted, then reset it
+                carried.current += session.current - offset.current;
+                session.current = 0;
+                offset.current = 0;
+            }
+            setStatus('paused');
+        };
+        
+        controls.current = {
+            start: () => {
+                wanted = true;
+                startSensor();
+            },
+            stop: () => {
+                wanted = false;
+                stopSensor();
+            },
+        };
+        
+        // Remember the user's last choice (default: on)
+        SecureStore.getItemAsync(TRACKING_KEY)
+            .then((saved) => {
+                if (cancelled) return;
+                const on = saved !== 'off';
+                setTrackingState(on);
+                if (on) controls.current?.start();
+                else setStatus('paused');
+            })
+            .catch(() => controls.current?.start());
         
         loadBase();
         
         return () => {
             cancelled = true;
+            controls.current = null;
             clearTimeout(retryTimer);
             clearInterval(interval);
             subscription?.remove();
         };
     }, []);
     
-    return { steps: total, status, sync };
+    const setTracking = useCallback((on: boolean) => {
+        setTrackingState(on);
+        SecureStore.setItemAsync(TRACKING_KEY, on ? 'on' : 'off').catch(() => {});
+        if (on) controls.current?.start();
+        else controls.current?.stop();
+    }, []);
+    
+    return { steps: total, status, sync, tracking, setTracking };
 }
