@@ -37,7 +37,9 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-android-pedometer",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
