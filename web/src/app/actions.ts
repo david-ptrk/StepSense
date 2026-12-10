@@ -15,6 +15,7 @@ import {
     hashPassword,
     verifyPassword,
 } from '@/lib/auth';
+import { allowAttempt, clearAttempts } from "@/lib/rate-limit";
 
 type FormState = { error?: string };
 
@@ -38,10 +39,15 @@ function readCredentials(formData: FormData){
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
     const { email, password } = readCredentials(formData);
+    if (!allowAttempt(email)) {
+        return { error: 'Too many attempts. Try again in 15 minutes.' };
+    }
+    
     const user = db.select().from(users).where(eq(users.email, email)).get();
     const ok = user ? await verifyPassword(password, user.passwordHash) : false;
     if (!user || !ok) return { error: 'Invalid email or password' };
     
+    clearAttempts(email);
     await startSession(user.id);
     redirect('/');
 }
