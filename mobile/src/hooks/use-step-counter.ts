@@ -1,13 +1,49 @@
+import * as Pedometer from 'expo-android-pedometer';
 import * as SecureStore from 'expo-secure-store';
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pedometer } from 'expo-sensors';
+import { useCallback, useEffect, useState } from "react";
 
-import { fetchStepsFor, saveSteps, todayKey } from "@/lib/api";
+import { fetchHistory, saveSteps } from "@/lib/api";
 
 type Status = 'loading' | 'ready' | 'denied' | 'unavailable' | 'paused';
 type Sync = 'syncing' | 'synced' | 'offline';
 
 const TRACKING_KEY = 'stepsense_tracking';
+const NOTIFICATION = {
+    title: 'StepSense',
+    contentTemplate: 'Counting steps. %d today',
+};
+
+function dateKey(d: Date) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// Turn on background counting (asks for permissions first)
+async function startTracking(): Promise<Status> {
+    try {
+        if (!(await Pedometer.isSensorAvailable())) return 'unavailable';
+        const activity = await Pedometer.requestActivityPermissions();
+        if (!activity.granted) return 'denied';
+        await Pedometer.requestNotificationPermissions();
+        await Pedometer.setupBackgroundUpdates(NOTIFICATION);
+        return 'ready';
+    } catch {
+        return 'denied';
+    }
+}
+
+// Save the phone's count for the last `days` days, only when it is higher than the server's
+async function syncDays(days: number) {
+    const rows = await fetchHistory();
+    const saved = new Map(rows.map((row) => [row.date, row.steps]));
+    for (let i = 0; i < days; i++) {
+        const day = new Date();
+        day.setDate(day.getDate() - i);
+        const steps = await Pedometer.getStepsCountAsync(day.toISOString());
+        const key = dateKey(day);
+        if (steps > (saved.get(key) ?? 0)) await saveSteps(key, steps);
+    }
+}
 
 export function useStepCounter() {
     const [total, setTotal] = useState(0);
@@ -15,157 +51,86 @@ export function useStepCounter() {
     const [sync, setSync] = useState<Sync>('syncing');
     const [tracking, setTrackingState] = useState(true);
     
-    const day = useRef(todayKey());
-    const base = useRef<number | null>(null);
-    const carried = useRef(0);
-    const session = useRef(0);
-    const offset = useRef(0);
-    const lastSaved = useRef<number | null>(null);
-    const controls = useRef<{ start: () => void; stop: () => void } | null>(null);
-    
     useEffect(() => {
         let cancelled = false;
-        let wanted = false
-        let starting = false;
-        let retryTimer: ReturnType<typeof setTimeout> | undefined;
         let subscription: { remove: () => void } | undefined;
         
-        const dayTotal = () => (base.current ?? 0) + carried.current + session.current - offset.current;
-        
-        // Load the server's saved total for the current day (retry until it answers)
-        const loadBase = async () => {
-            const forDay = day.current;
+        const runSync = async (days: number) => {
             try {
-                const saved = await fetchStepsFor(forDay);
-                if (cancelled || forDay !== day.current) return; // the day changed while loading
-                base.current = saved;
-                lastSaved.current = saved;
-                setTotal(dayTotal());
-                setSync('synced');
+                await syncDays(days);
+                if (!cancelled) setSync('synced');
             } catch {
-                if (cancelled) return;
-                setSync('offline');
-                retryTimer = setTimeout(loadBase, 5000);
+                if (!cancelled) setSync('offline');
             }
         };
         
-        // If the date changed, close out the old day and start the new one
-        const rollOverIfNeeded = () => {
-            const now = todayKey();
-            if (now === day.current) return;
-            
-            // 1. Save the finished day's final total under its own date
-            const finishedDay = day.current;
-            const finishedTotal = dayTotal();
-            if (base.current !== null && finishedTotal !== lastSaved.current) {
-                saveSteps(finishedDay, finishedTotal).catch(() => {});
-            }
-            
-            // 2. Start the new day at zero
-            offset.current = session.current;
-            carried.current = 0;
-            base.current = null;
-            lastSaved.current = null;
-            day.current = now;
-            setTotal(0);
-            clearTimeout(retryTimer);
-            loadBase();
-        };
-        
-        // Every 10 seconds: check the date, then save the total if it changed
-        const interval = setInterval(async () => {
-            rollOverIfNeeded();
-            if (base.current == null) return; // never save before we know the server's value
-            
-            const value = dayTotal();
-            if (value === lastSaved.current) return;
-            
-            const forDay = day.current;
+        const refreshTotal = async () => {
             try {
-                await saveSteps(forDay, value);
-                if (forDay === day.current) lastSaved.current = value;
-                setSync('synced');
+                const steps = await Pedometer.getStepsCountAsync();
+                if (!cancelled) setTotal(steps);
             } catch {
-                setSync('offline');
+                // keep the last number
             }
-        }, 10000);
+        };
         
-        const startSensor = async () => {
-            if (subscription || starting) return;
-            starting = true;
+        (async () => {
             try {
-                const available = await Pedometer.isAvailableAsync();
-                if (cancelled || !wanted) return;
-                if (!available) return setStatus('unavailable');
+                if (!(await Pedometer.isSensorAvailable())) {
+                    if (!cancelled) setStatus('unavailable');
+                    return;
+                }
                 
-                const { granted } = await Pedometer.requestPermissionsAsync();
-                if (cancelled || !wanted) return;
-                if (!granted) return setStatus('denied');
-                
-                // A new subscription counts from zero again
-                session.current = 0;
-                offset.current = 0;
-                subscription = Pedometer.watchStepCount((result) => {
-                    rollOverIfNeeded();
-                    session.current = result.steps;
-                    setTotal(dayTotal());
-                });
-                setStatus('ready');
-            } finally {
-                starting = false;
-            }
-        };
-        
-        const stopSensor = () => {
-            if (subscription) {
-                subscription.remove();
-                subscription = undefined;
-                // Keep what this subscription counted, then reset it
-                carried.current += session.current - offset.current;
-                session.current = 0;
-                offset.current = 0;
-            }
-            setStatus('paused');
-        };
-        
-        controls.current = {
-            start: () => {
-                wanted = true;
-                startSensor();
-            },
-            stop: () => {
-                wanted = false;
-                stopSensor();
-            },
-        };
-        
-        // Remember the user's last choice (default: on)
-        SecureStore.getItemAsync(TRACKING_KEY)
-            .then((saved) => {
+                // The user's last choice (default: on)
+                const saved = await SecureStore.getItemAsync(TRACKING_KEY).catch(() => null);
+                const wantOn = saved !== 'off';
+                const current = await Pedometer.getTrackingStatus();
                 if (cancelled) return;
-                const on = saved !== 'off';
-                setTrackingState(on);
-                if (on) controls.current?.start();
-                else setStatus('paused');
-            })
-            .catch(() => controls.current?.start());
+                
+                if (wantOn && !current.isEnabled) {
+                    const result = await startTracking();
+                    if (cancelled) return;
+                    setStatus(result);
+                } else {
+                    setStatus(wantOn ? 'ready' : 'paused');
+                }
+                setTrackingState(wantOn);
+                
+                await refreshTotal();
+                if (cancelled) return;
+                subscription = Pedometer.subscribeToChanges((event) => setTotal(event.steps));
+                runSync(7); // catch up days when the app was closed, e.g. across midnight
+            } catch {
+                if (!cancelled) setStatus('unavailable');
+            }
+        })();
         
-        loadBase();
+        const interval = setInterval(() => {
+            refreshTotal(); // also switches to the new day at midnight
+            runSync(1);
+        }, 15000);
         
         return () => {
             cancelled = true;
-            controls.current = null;
-            clearTimeout(retryTimer);
             clearInterval(interval);
             subscription?.remove();
         };
     }, []);
     
-    const setTracking = useCallback((on: boolean) => {
-        setTrackingState(on);
+    const setTracking = useCallback(async (on: boolean) => {
         SecureStore.setItemAsync(TRACKING_KEY, on ? 'on' : 'off').catch(() => {});
-        if (on) controls.current?.start();
-        else controls.current?.stop();
+        if (on) {
+            const result = await startTracking();
+            setStatus(result);
+            setTrackingState(result === 'ready');
+        } else {
+            setTrackingState(false);
+            try {
+                await Pedometer.stopBackgroundUpdates();
+            } catch {
+                // already stopped
+            }
+            setStatus('paused');
+        }
     }, []);
     
     return { steps: total, status, sync, tracking, setTracking };
