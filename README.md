@@ -28,8 +28,15 @@ npx eas-cli@latest build --profile development --platform android   # install th
 npx expo start --dev-client
 ```
 
+## Background step counting
+
+Steps are counted by a foreground service (`expo-android-pedometer`), so they keep counting when the app is closed. A notification shows while counting is on, and the Start/Stop button on the home screen turns it on and off. The app syncs the last 7 days to the server when it opens, and today's total every 15 seconds while it is open.
+
+`patches/expo-android-pedometer+2.0.0.patch` enables `BuildConfig` for that package, which its own build file is missing. It is applied automatically on install (`postinstall`). If you upgrade the package, check whether the patch is still needed.
+
 ## Known limitations
 
-- Android only counts steps while the app is open (no step history API); the app saves today's total to the server every 10 seconds.
-- The day does not roll over if the app stays open past midnight.
-- No login rate limiting; SQLite is for local development only.
+- Android only.
+- Step history belongs to the phone, not the account: a second account on the same phone sees the same steps.
+- Some phones stop background services aggressively; the package has helpers for battery and autostart settings, which are not wired into the app yet.
+- No deployment setup: SQLite and a laptop-based server, for local development only.
