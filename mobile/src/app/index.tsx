@@ -46,6 +46,7 @@ export default function HomeScreen() {
               {tracking ? 'Stop counting' : 'Start counting'}
             </ThemedText>
           </Pressable>
+          
           <GoalCard steps={steps} goal={goal} onSave={update} />
           
           <Pressable onPress={signOut}>

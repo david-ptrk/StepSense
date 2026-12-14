@@ -1,0 +1,14 @@
+diff --git a/node_modules/expo-android-pedometer/android/build.gradle b/node_modules/expo-android-pedometer/android/build.gradle
+index cf0c396..1862388 100644
+--- a/node_modules/expo-android-pedometer/android/build.gradle
++++ b/node_modules/expo-android-pedometer/android/build.gradle
+@@ -49,6 +49,9 @@ if (useManagedAndroidSdkVersions) {
+ 
+ android {
+     namespace "expo.modules.androidpedometer"
++    buildFeatures {
++        buildConfig = true
++    }
+     defaultConfig {
+         versionCode 1
+         versionName "0.1.0"
