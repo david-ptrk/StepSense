@@ -4,6 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { GoalCard } from "@/components/goal-card";
+import { KeepAliveCard } from "@/components/keep-alive-card";
+
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStepCounter } from "@/hooks/use-step-counter";
 import { useGoal } from "@/hooks/use-goal";
@@ -48,6 +50,7 @@ export default function HomeScreen() {
           </Pressable>
           
           <GoalCard steps={steps} goal={goal} onSave={update} />
+          <KeepAliveCard />
           
           <Pressable onPress={signOut}>
             <ThemedText type="small">Log out</ThemedText>
