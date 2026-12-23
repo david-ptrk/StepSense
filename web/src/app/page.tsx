@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
 import { logoutAction, updateGoalAction } from '@/app/actions';
 import { getCurrentUser } from '@/lib/auth';
-import { computeStreaks } from '@/lib/stats';
+import { computeStreaks, computeWeek } from '@/lib/stats';
 
 const DAYS = 14;
 
@@ -44,6 +44,7 @@ async function Dashboard() {
   
   const today = days[days.length - 1];
   const streaks = computeStreaks(user.id, goal, today.key);
+  const week = computeWeek(user.id, goal, today.key);
   const activeDays = days.filter((d) => d.steps > 0);
   const total = days.reduce((sum, d) => sum + d.steps, 0);
   const average = activeDays.length ? Math.round(total / activeDays.length) : 0;
@@ -96,6 +97,23 @@ async function Dashboard() {
         <Stat label="Daily average" value={average.toLocaleString()} />
         <Stat label="Best day" value={best.steps.toLocaleString()} />
         <Stat label="Day streak" value={`${streaks.current} (best ${streaks.best})`} />
+      </section>
+      
+      <section className="flex flex-col gap-3">
+        <p className="text-sm opacity-60">Last 7 days</p>
+        <div className='grid grid-cols-2 gap-4 sm:grid-cols-4'>
+          <Stat label='Total' value={week.total.toLocaleString()} />
+          <Stat label='Daily average' value={week.average.toLocaleString()} />
+          <Stat label='Goal hit' value={`${week.daysHit} / 7 days`} />
+          <Stat
+            label='vs previous 7 days'
+            value={
+              week.changePercent === null
+                ? '-'
+                : `${week.changePercent > 0 ? '+' : ''}${week.changePercent}%`
+            }
+          />
+        </div>
       </section>
       
       <section className="rounded-2xl border border-black/10 p-6 dark:border-white/15">
