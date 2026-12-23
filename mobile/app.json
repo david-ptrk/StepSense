@@ -39,7 +39,8 @@
       ],
       "expo-secure-store",
       "expo-android-pedometer",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

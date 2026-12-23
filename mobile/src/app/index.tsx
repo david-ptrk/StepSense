@@ -5,6 +5,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { GoalCard } from "@/components/goal-card";
 import { KeepAliveCard } from "@/components/keep-alive-card";
+import { ReminderCard } from "@/components/reminder-card";
 
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStepCounter } from "@/hooks/use-step-counter";
@@ -58,6 +59,7 @@ export default function HomeScreen() {
             </ThemedText>
           )}
           <KeepAliveCard />
+          <ReminderCard />
           
           <Pressable onPress={signOut}>
             <ThemedText type="small">Log out</ThemedText>
