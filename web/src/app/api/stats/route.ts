@@ -1,5 +1,5 @@
 import { getUserFromRequest } from "@/lib/auth";
-import { computeStreaks } from "@/lib/stats";
+import { computeStreaks, computeWeek } from "@/lib/stats";
 
 // GET /api/stats?today=2026-12-16
 export async function GET(request: Request) {
@@ -11,5 +11,8 @@ export async function GET(request: Request) {
         return Response.json({ error: 'today must look like 2026-12-16' }, { status: 400 });
     }
     
-    return Response.json(computeStreaks(user.id, user.dailyGoal, today));
+    return Response.json({
+        ...computeStreaks(user.id, user.dailyGoal, today),
+        week: computeWeek(user.id, user.dailyGoal, today),
+    });
 }
