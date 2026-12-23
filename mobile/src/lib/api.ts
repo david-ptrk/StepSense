@@ -102,7 +102,17 @@ export async function saveGoal(goal: number): Promise<number> {
     return data.user.dailyGoal;
 }
 
-export async function fetchStats(): Promise<{ current: number; best: number }> {
+export type WeekSummary = {
+    total: number;
+    average: number;
+    daysHit: number;
+    previousTotal: number;
+    changePercent: number | null;
+};
+
+export type Stats = { current: number; best: number; week: WeekSummary };
+
+export async function fetchStats(): Promise<Stats> {
     const res = await request(`/api/stats?today=${todayKey()}`);
     if (!res.ok) throw new Error(`GET /api/stats failed: ${res.status}`);
     return res.json();
