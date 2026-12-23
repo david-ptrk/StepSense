@@ -6,9 +6,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useSession } from '@/lib/session';
+import { useTheme } from '@/hooks/use-theme';
 
 export function LoginScreen() {
     const { signIn } = useSession();
+    const theme = useTheme();
     const [mode, setMode] = useState<'login' | 'signup'>('login');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -36,21 +38,35 @@ export function LoginScreen() {
                 </ThemedText>
                 
                 <TextInput
-                    style={styles.input}
-                    placeholder="Email"
-                    placeholderTextColor="#888"
-                    autoCapitalize="none"
+                    style={[
+                        styles.input,
+                        {
+                            color: theme.text,
+                            backgroundColor: theme.backgroundElement,
+                            borderColor: theme.backgroundSelected,
+                        },
+                    ]}
+                    placeholder='Email'
+                    placeholderTextColor={theme.textSecondary}
+                    autoCapitalize='none'
                     autoCorrect={false}
-                    keyboardType="email-address"
+                    keyboardType='email-address'
                     value={email}
                     onChangeText={setEmail}
                 />
                 <TextInput
-                    style={styles.input}
-                    placeholder="Password (8+ characters)"
-                    placeholderTextColor="#888"
+                    style={[
+                        styles.input,
+                        {
+                            color: theme.text,
+                            backgroundColor: theme.backgroundElement,
+                            borderColor: theme.backgroundSelected,
+                        },
+                    ]}
+                    placeholder='Password (8+ characters)'
+                    placeholderTextColor={theme.textSecondary}
                     secureTextEntry
-                    autoCapitalize="none"
+                    autoCapitalize='none'
                     value={password}
                     onChangeText={setPassword}
                 />
@@ -87,12 +103,9 @@ const styles = StyleSheet.create({
     },
     input: {
         borderWidth: 1,
-        borderColor: '#999',
         borderRadius: 12,
         padding: 14,
         fontSize: 16,
-        color: '#000',
-        backgroundColor: '#fff',
     },
     button: {
         backgroundColor: '#208AEF',
