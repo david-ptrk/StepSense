@@ -101,3 +101,9 @@ export async function saveGoal(goal: number): Promise<number> {
     if (!res.ok) throw new Error(data.error ?? 'Could not save goal');
     return data.user.dailyGoal;
 }
+
+export async function fetchStats(): Promise<{ current: number; best: number }> {
+    const res = await request(`/api/stats?today=${todayKey()}`);
+    if (!res.ok) throw new Error(`GET /api/stats failed: ${res.status}`);
+    return res.json();
+}

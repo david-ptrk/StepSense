@@ -9,6 +9,7 @@ import { KeepAliveCard } from "@/components/keep-alive-card";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStepCounter } from "@/hooks/use-step-counter";
 import { useGoal } from "@/hooks/use-goal";
+import { useStreak } from "@/hooks/use-streak";
 import { useSession } from "@/lib/session";
 
 const STATUS_MESSAGES = {
@@ -22,6 +23,7 @@ const STATUS_MESSAGES = {
 export default function HomeScreen() {
   const { steps, status, sync, tracking, setTracking } = useStepCounter();
   const { goal, update } = useGoal();
+  const streak = useStreak();
   const { signOut } = useSession();
   
   return (
@@ -50,6 +52,11 @@ export default function HomeScreen() {
           </Pressable>
           
           <GoalCard steps={steps} goal={goal} onSave={update} />
+          {streak && (
+            <ThemedText type="small">
+              🔥 {streak.current}-day streak (best {streak.best})
+            </ThemedText>
+          )}
           <KeepAliveCard />
           
           <Pressable onPress={signOut}>
