@@ -3,6 +3,7 @@ import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
 import { getUserFromRequest } from '@/lib/auth';
+import { awardAchievements } from '@/lib/achievements';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -57,5 +58,6 @@ export async function POST(request: Request) {
         })
         .run();
     
+    awardAchievements(user.id, user.dailyGoal, date);
     return Response.json({ ok: true, date, steps });
 }

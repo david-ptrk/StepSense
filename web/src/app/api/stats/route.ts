@@ -1,5 +1,6 @@
 import { getUserFromRequest } from "@/lib/auth";
 import { computeStreaks, computeWeek } from "@/lib/stats";
+import { listAchievements } from "@/lib/achievements";
 
 // GET /api/stats?today=2026-12-16
 export async function GET(request: Request) {
@@ -14,5 +15,6 @@ export async function GET(request: Request) {
     return Response.json({
         ...computeStreaks(user.id, user.dailyGoal, today),
         week: computeWeek(user.id, user.dailyGoal, today),
+        achievements: listAchievements(user.id),
     });
 }

@@ -30,3 +30,16 @@ export const dailySteps = sqliteTable(
     },
     (t) => [unique().on(t.userId, t.date)],
 );
+
+export const achievements = sqliteTable(
+    'achievements',
+    {
+        id: integer('id').primaryKey({ autoIncrement: true }),
+        userId: integer('user_id')
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        key: text('key').notNull(), // e.g. "streak_7"
+        date: text('date').notNull(), // the day it was earned, e.g. "2026-12-24"
+    },
+    (t) => [unique().on(t.userId, t.key)],
+);
