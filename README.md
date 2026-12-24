@@ -36,7 +36,9 @@ Steps are counted by a foreground service (`expo-android-pedometer`), so they ke
 
 ## Daily reminder
 
-A switch on the home screen turns on a daily notification at 8 PM (the phone's local time). It is scheduled on the phone, so it needs no server and works offline. The text is fixed ("Check your steps and keep your streak going"): it does not show today's count, and it fires even if you already reached your goal.
+A switch on the home screen turns on a daily notification at 8 PM (the phone's local time). It is scheduled on the phone, so it needs no server and works offline. The text is fixed ("Check your steps and keep your streak going"): it does not show today's count.
+
+It schedules one reminder per day for the next 14 days and refreshes them whenever the app opens. If the app is open and you have already reached your goal, today's reminder is cancelled. If you reach your goal while the app is closed, today's reminder still fires, because only the open app can cancel it. The text is fixed ("Check your steps and keep your streak going") and does not show today's count.
 
 It uses `expo-notifications`, which is native code, so the installed development build must include it. After adding or upgrading it, make a new build.
 
