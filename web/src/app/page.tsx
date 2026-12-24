@@ -7,6 +7,7 @@ import { dailySteps } from '@/db/schema';
 import { logoutAction, updateGoalAction } from '@/app/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { computeStreaks, computeWeek } from '@/lib/stats';
+import { listAchievements } from '@/lib/achievements';
 
 const DAYS = 14;
 
@@ -45,6 +46,8 @@ async function Dashboard() {
   const today = days[days.length - 1];
   const streaks = computeStreaks(user.id, goal, today.key);
   const week = computeWeek(user.id, goal, today.key);
+  const badges = listAchievements(user.id);
+  const earnedCount = badges.filter((b) => b.earned).length;
   const activeDays = days.filter((d) => d.steps > 0);
   const total = days.reduce((sum, d) => sum + d.steps, 0);
   const average = activeDays.length ? Math.round(total / activeDays.length) : 0;
@@ -137,6 +140,28 @@ async function Dashboard() {
             <span key={d.key} className="flex-1 text-center">
               {d.label}
             </span>
+          ))}
+        </div>
+      </section>
+      
+      <section className="flex flex-col gap-3">
+        <p className="text-sm opacity-60">
+          Achievements ({earnedCount} / {badges.length})
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {badges.map((b) => (
+            <div
+              key={b.key}
+              title={b.description}
+              className={`rounded-2x1 border p-4 ${
+                b.earned
+                  ? 'border-emerald-500/60'
+                  : 'border-black/10 opacity-40 dark:border-white/15'
+              }`}
+            >
+              <p className="text-sm font-semibold">{b.name}</p>
+              <p className="text-xs opacity-60">{b.earned ? `Earned ${b.date}` : b.description}</p>
+            </div>
           ))}
         </div>
       </section>
