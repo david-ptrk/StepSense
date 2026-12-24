@@ -4,8 +4,8 @@ A step-counting app: an Expo (React Native) phone app plus a Next.js backend and
 
 ## Structure
 
-- `mobile/` Expo app: live step counting, login, History tab, daily goal
-- `web/` Next.js app: API (`/api/*`), SQLite database (Drizzle), web dashboard
+- `mobile/` Expo app: live step counting (also in the background), login, daily goal and streak, History tab with a weekly summary, optional daily reminder
+- `web/` Next.js app: API (`/api/*`), SQLite database (Drizzle), web dashboard with today's progress, goal, streak, a 7-day summary and a 14-day chart
 
 ## Run the web app
 
@@ -34,9 +34,15 @@ Steps are counted by a foreground service (`expo-android-pedometer`), so they ke
 
 `patches/expo-android-pedometer+2.0.0.patch` enables `BuildConfig` for that package, which its own build file is missing. It is applied automatically on install (`postinstall`). If you upgrade the package, check whether the patch is still needed.
 
+## Daily reminder
+
+A switch on the home screen turns on a daily notification at 8 PM (the phone's local time). It is scheduled on the phone, so it needs no server and works offline. The text is fixed ("Check your steps and keep your streak going"): it does not show today's count, and it fires even if you already reached your goal.
+
+It uses `expo-notifications`, which is native code, so the installed development build must include it. After adding or upgrading it, make a new build.
+
 ## Known limitations
 
 - Android only.
 - Step history belongs to the phone, not the account: a second account on the same phone sees the same steps.
-- Some phones stop background services aggressively; the package has helpers for battery and autostart settings, which are not wired into the app yet.
+- Some phones stop background services aggressively. The home screen has a card with shortcuts to the battery and autostart settings. On some phones the autostart screen cannot be opened, and the card says so.
 - No deployment setup: SQLite and a laptop-based server, for local development only.
