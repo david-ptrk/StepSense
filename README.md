@@ -4,8 +4,8 @@ A step-counting app: an Expo (React Native) phone app plus a Next.js backend and
 
 ## Structure
 
-- `mobile/` Expo app: live step counting (also in the background), login, daily goal and streak, History tab with a weekly summary, optional daily reminder
-- `web/` Next.js app: API (`/api/*`), SQLite database (Drizzle), web dashboard with today's progress, goal, streak, a 7-day summary and a 14-day chart
+- `mobile/` Expo app: live step counting (also in the background), login, daily goal and streak, History tab with a weekly summary and achievements, optional daily reminder
+- `web/` Next.js app: API (`/api/*`), SQLite database (Drizzle), web dashboard with today's progress, goal, streak, a 7-day summary, a 14-day chart and achievements
 
 ## Run the web app
 
@@ -42,9 +42,14 @@ It schedules one reminder per day for the next 14 days and refreshes them whenev
 
 It uses `expo-notifications`, which is native code, so the installed development build must include it. After adding or upgrading it, make a new build.
 
+## Achievements
+
+Seven badges: First goal, 3-day, 7-day and 30-day streaks, 10K and 20K days, and 100K total steps. They are checked on the server every time steps are saved, so the phone's regular sync is what awards them. A badge is stored with the date it was earned and is never removed, even if you later raise your goal. The list comes from `GET /api/stats`, and the badge rules are in `web/src/lib/achievements.ts`.
+
 ## Known limitations
 
 - Android only.
 - Step history belongs to the phone, not the account: a second account on the same phone sees the same steps.
 - Some phones stop background services aggressively. The home screen has a card with shortcuts to the battery and autostart settings. On some phones the autostart screen cannot be opened, and the card says so.
 - No deployment setup: SQLite and a laptop-based server, for local development only.
+- Streaks are judged by your current daily goal for every past day, so raising the goal can shorten a streak. Badges already earned are kept.
