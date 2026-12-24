@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, ne } from 'drizzle-orm';
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
 import { cookies } from 'next/headers';
@@ -68,4 +68,17 @@ export async function getCurrentUser() {
 
 export function deleteSession(token: string) {
     db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token))).run();
+}
+
+// The raw token from "Authorization: Bearer <token>", or null
+export function bearerToken(request: Request) {
+    const header = request.headers.get('authorization');
+    return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : null;
+}
+
+// Keeps the session that uses this token and signs the user out everywhere else
+export function deleteOtherSessions(userId: number, keepToken: string) {
+    db.delete(sessions)
+        .where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, hashToken(keepToken))))
+        .run();
 }
