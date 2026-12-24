@@ -7,8 +7,8 @@ import { Spacing } from "@/constants/theme";
 import { useReminder } from "@/hooks/use-reminder";
 import { useTheme } from "@/hooks/use-theme";
 
-export function ReminderCard() {
-    const { enabled, toggle } = useReminder();
+export function ReminderCard({ goalReached }: { goalReached: boolean }) {
+    const { enabled, toggle } = useReminder(goalReached);
     const theme = useTheme();
     const [message, setMessage] = useState<string | null>(null);
     

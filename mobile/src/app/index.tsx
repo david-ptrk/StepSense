@@ -59,7 +59,7 @@ export default function HomeScreen() {
             </ThemedText>
           )}
           <KeepAliveCard />
-          <ReminderCard />
+          <ReminderCard goalReached={goal !== null && steps >= goal} />
           
           <Pressable onPress={signOut}>
             <ThemedText type="small">Log out</ThemedText>
