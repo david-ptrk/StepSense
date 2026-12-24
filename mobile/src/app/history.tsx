@@ -6,7 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
-import { DayRecord, WeekSummary, fetchHistory, fetchStats } from "@/lib/api";
+import { Achievement, DayRecord, WeekSummary, fetchHistory, fetchStats } from "@/lib/api";
 import { useTheme } from "@/hooks/use-theme";
 
 function formatDate(key: string) {
@@ -23,6 +23,7 @@ export default function HistoryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [week, setWeek] = useState<WeekSummary | null>(null);
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
   const theme = useTheme();
   
   const load = useCallback(async () => {
@@ -35,7 +36,10 @@ export default function HistoryScreen() {
     }
     
     fetchStats()
-      .then((s) => setWeek(s.week))
+      .then((s) => {
+        setWeek(s.week);
+        setAchievements(s.achievements);
+      })
       .catch(() => {}); // offline: the summary card just stays hidden
   }, []);
   
@@ -50,6 +54,8 @@ export default function HistoryScreen() {
     await load();
     setRefreshing(false);
   };
+  
+  const earnedCount = achievements.filter((a) => a.earned).length;
   
   return (
     <ThemedView style={styles.container}>
@@ -75,6 +81,29 @@ export default function HistoryScreen() {
                     {week.changePercent}% vs previous 7 days
                   </ThemedText>
                 )}
+              </ThemedView>
+            ) : undefined
+          }
+          ListFooterComponent={
+            achievements.length > 0 ? (
+              <ThemedView style={styles.badges}>
+                <ThemedText type="small">
+                  Achievements ({earnedCount} / {achievements.length})
+                </ThemedText>
+                {achievements.map((a) => (
+                  <ThemedView
+                    key={a.key}
+                    style={[
+                      styles.badge,
+                      { backgroundColor: theme.backgroundElement, opacity: a.earned ? 1 : 0.4 },
+                    ]}
+                  >
+                    <ThemedText>{a.name}</ThemedText>
+                    <ThemedText type="small">
+                      {a.earned ? `Earned ${a.date}` : a.description}
+                    </ThemedText>
+                  </ThemedView>
+                ))}
               </ThemedView>
             ) : undefined
           }
@@ -110,5 +139,14 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.one,
     marginBottom: Spacing.two,
+  },
+  badges: {
+    marginTop: Spacing.three,
+    gap: Spacing.two,
+  },
+  badge: {
+    borderRadius: 12,
+    padding: Spacing.three,
+    gap: Spacing.one,
   },
 });

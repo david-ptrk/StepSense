@@ -110,7 +110,20 @@ export type WeekSummary = {
     changePercent: number | null;
 };
 
-export type Stats = { current: number; best: number; week: WeekSummary };
+export type Achievement = {
+    key: string;
+    name: string;
+    description: string;
+    earned: boolean;
+    date: string | null;
+};
+
+export type Stats = {
+    current: number;
+    best: number;
+    week: WeekSummary
+    achievements: Achievement[];
+};
 
 export async function fetchStats(): Promise<Stats> {
     const res = await request(`/api/stats?today=${todayKey()}`);
