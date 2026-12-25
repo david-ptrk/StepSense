@@ -1,6 +1,7 @@
 import { Suspense, use } from 'react';
 import { redirect } from 'next/navigation';
 import { desc, eq } from 'drizzle-orm';
+import Link from 'next/link';
 
 import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
@@ -59,11 +60,16 @@ async function Dashboard() {
     <>
       <div className="flex items-center justify-between text-sm">
         <span className="opacity-60">{user.email}</span>
-        <form action={logoutAction}>
-          <button type='submit' className='underline'>
-            Log out
-          </button>
-        </form>
+        <div className="flex items-center gap-4">
+          <Link href="/settings" className="underline">
+            Settings
+          </Link>
+          <form action={logoutAction}>
+            <button type="submit" className="underline">
+              Log out
+            </button>
+          </form>
+        </div>
       </div>
       
       <section className="rounded-2xl border border-black/10 p-6 dark:border-white/15">

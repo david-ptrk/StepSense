@@ -16,8 +16,7 @@ import {
     verifyPassword,
 } from '@/lib/auth';
 import { allowAttempt, clearAttempts } from "@/lib/rate-limit";
-
-type FormState = { error?: string };
+import { changePassword, deleteAccount } from '@/lib/account';
 
 async function startSession(userId: number) {
     const { token, expiresAt } = createSession(userId);
@@ -89,4 +88,34 @@ export async function updateGoalAction(formData: FormData) {
     
     db.update(users).set({ dailyGoal: goal }).where(eq(users.id, user.id)).run();
     revalidatePath('/'); // reload the dashboard with the new goal
+}
+
+type FormState = { error?: string; message?: string };
+
+export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+    const user = await getCurrentUser();
+    if (!user) redirect('/login');
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    if (!token) redirect('/login');
+    
+    const currentPassword = String(formData.get('currentPassword') ?? '');
+    const newPassword = String(formData.get('newPassword') ?? '');
+    const confirm = String(formData.get('confirm') ?? '');
+    if (newPassword !== confirm) return { error: 'The new passwords do not match' };
+    
+    const result = await changePassword(user.id, token, currentPassword, newPassword);
+    if (!result.ok) return { error: result.error };
+    return { message: 'Password changed. Your other devices were signed out.' };
+}
+
+export async function deleteAccountAction(_prev: FormState, formData: FormData): Promise<FormState> {
+    const user = await getCurrentUser();
+    if (!user) redirect('/login');
+    
+    const password = String(formData.get('password') ?? '');
+    const result = await deleteAccount(user.id, password);
+    if (!result.ok) return { error: result.error };
+    
+    (await cookies()).delete(SESSION_COOKIE);
+    redirect('/login');
 }
