@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
@@ -6,12 +6,12 @@ import { ThemedView } from "@/components/themed-view";
 import { GoalCard } from "@/components/goal-card";
 import { KeepAliveCard } from "@/components/keep-alive-card";
 import { ReminderCard } from "@/components/reminder-card";
+import { AccountCard } from "@/components/account-card";
 
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStepCounter } from "@/hooks/use-step-counter";
 import { useGoal } from "@/hooks/use-goal";
 import { useStreak } from "@/hooks/use-streak";
-import { useSession } from "@/lib/session";
 
 const STATUS_MESSAGES = {
   loading: 'Starting step sensor…',
@@ -25,12 +25,16 @@ export default function HomeScreen() {
   const { steps, status, sync, tracking, setTracking } = useStepCounter();
   const { goal, update } = useGoal();
   const streak = useStreak();
-  const { signOut } = useSession();
   
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.hero}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.hero}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <ThemedText type="code" style={styles.label}>
             StepSense
           </ThemedText>
@@ -61,10 +65,8 @@ export default function HomeScreen() {
           <KeepAliveCard />
           <ReminderCard goalReached={goal !== null && steps >= goal} />
           
-          <Pressable onPress={signOut}>
-            <ThemedText type="small">Log out</ThemedText>
-          </Pressable>
-        </ThemedView>
+          <AccountCard />
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -83,11 +85,15 @@ const styles = StyleSheet.create({
     paddingBottom: BottomTabInset + Spacing.three,
     maxWidth: MaxContentWidth,
   },
+  scroll: {
+    alignSelf: 'stretch',
+  },
   hero: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.three,
+    paddingVertical: Spacing.four,
   },
   label: {
     textTransform: 'uppercase',

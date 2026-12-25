@@ -130,3 +130,21 @@ export async function fetchStats(): Promise<Stats> {
     if (!res.ok) throw new Error(`GET /api/stats failed: ${res.status}`);
     return res.json();
 }
+
+export async function changePasswordRequest(currentPassword: string, newPassword: string) {
+    const res = await request('/api/account/password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'Could not change the password');
+}
+
+export async function deleteAccountRequest(password: string) {
+    const res = await request('/api/account', {
+        method: 'DELETE',
+        body: JSON.stringify({ password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'Could not delete the account');
+}
