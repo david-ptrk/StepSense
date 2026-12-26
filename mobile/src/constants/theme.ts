@@ -9,18 +9,30 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#202124',
+    background: '#F8F9FA',
+    backgroundElement: '#FFFFFF', // cards
+    backgroundSelected: '#E8EAED', // borders, pressed states
+    textSecondary: '#5F6368',
+    primary: '#1A73E8',
+    primarySoft: '#D3E3FD',
+    onPrimary: '#FFFFFF',
+    success: '#1E8E3E',
+    danger: '#D93025',
+    track: '#E8EAED', // empty part of the ring and chart bars
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#E8EAED',
+    background: '#202124',
+    backgroundElement: '#2D2E31',
+    backgroundSelected: '#3C4043',
+    textSecondary: '#9AA0A6',
+    primary: '#8AB4F8',
+    primarySoft: '#2B3A55',
+    onPrimary: '#202124',
+    success: '#81C995',
+    danger: '#F28B82',
+    track: '#3C4043',
   },
 } as const;
 
