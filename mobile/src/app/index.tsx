@@ -1,71 +1,126 @@
-import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { useMemo } from "react";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Card } from "@/components/card";
+import { StepRing } from "@/components/step-ring";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { GoalCard } from "@/components/goal-card";
-import { KeepAliveCard } from "@/components/keep-alive-card";
-import { ReminderCard } from "@/components/reminder-card";
-import { AccountCard } from "@/components/account-card";
+import { WeekBars } from "@/components/week-bars";
 
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
-import { useStepCounter } from "@/hooks/use-step-counter";
-import { useGoal } from "@/hooks/use-goal";
 import { useStreak } from "@/hooks/use-streak";
+import { useTheme } from "@/hooks/use-theme";
+import { useWeek } from "@/hooks/use-week";
+import { useApp } from "@/lib/app-context";
 
 const STATUS_MESSAGES = {
-  loading: 'Starting step sensor…',
-  ready: "Today's steps",
-  denied: 'Permission denied. Enable Physical activity for StepSense in your phone settings.',
-  unavailable: 'This phone has no step sensor.',
-  paused: 'Counting is paused. Steps are not being recorded.',
+  loading: "Starting step sensor…",
+  ready: "",
+  denied: "Permission denied. Enable Physical activity for StepSense in your phone settings.",
+  unavailable: "This phone has no step sensor.",
+  paused: "Counting is paused. Steps are not being recorded.",
 } as const;
 
 export default function HomeScreen() {
-  const { steps, status, sync, tracking, setTracking } = useStepCounter();
-  const { goal, update } = useGoal();
+  const { steps, status, sync, tracking, setTracking, goal } = useApp();
   const streak = useStreak();
+  const { days } = useWeek();
+  const theme = useTheme();
+  
+  // Today's bar uses the live count from the sensor, not the last saved number
+  const week = useMemo(
+    () => 
+      days.map((d, i) => (i === days.length - 1 ? { ...d, steps: Math.max(d.steps, steps) } : d)),
+    [days, steps],
+  );
+  
+  const progress = goal ? steps / goal : 0;
+  const remaining = goal ? Math.max(goal - steps, 0) : null;
+  const dateText = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
   
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.hero}
-          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <ThemedText type="code" style={styles.label}>
-            StepSense
-          </ThemedText>
-          <ThemedText type="title" style={styles.count}>
-            {steps}
-          </ThemedText>
-          <ThemedText type="small" style={styles.message}>
-            {STATUS_MESSAGES[status]}
-          </ThemedText>
-          <ThemedText type="small">
-            Sync: {sync}
-          </ThemedText>
-          <Pressable
-            style={[styles.toggle, tracking ? styles.stop : styles.start]}
-            onPress={() => setTracking(!tracking)}
-          >
-            <ThemedText style={styles.toggleText}>
-              {tracking ? 'Stop counting' : 'Start counting'}
+          <View>
+            <ThemedText type="subtitle">Today</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {dateText}
             </ThemedText>
-          </Pressable>
+          </View>
           
-          <GoalCard steps={steps} goal={goal} onSave={update} />
-          {streak && (
-            <ThemedText type="small">
-              🔥 {streak.current}-day streak (best {streak.best})
+          <Card style={styles.ringCard}>
+            <StepRing progress={progress}>
+              <ThemedText style={styles.count}>{steps.toLocaleString()}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {goal ? `of ${goal.toLocaleString()} steps` : "steps"}
+              </ThemedText>
+            </StepRing>
+            {STATUS_MESSAGES[status] !== "" && (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+                {STATUS_MESSAGES[status]}
+              </ThemedText>
+            )}
+            <ThemedText type="small" themeColor="textSecondary">
+              Sync: {sync}
             </ThemedText>
-          )}
-          <KeepAliveCard />
-          <ReminderCard goalReached={goal !== null && steps >= goal} />
+          </Card>
           
-          <AccountCard />
+          <View style={styles.row}>
+            <Card style={styles.half}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Streak
+              </ThemedText>
+              <ThemedText style={styles.stat}>{streak ? `${streak.current} days` : "–"}</ThemedText>
+              {streak && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Best {streak.best}
+                </ThemedText>
+              )}
+            </Card>
+            <Card style={styles.half}>
+              <ThemedText type="small" themeColor="textSecondary">
+                To go
+              </ThemedText>
+              <ThemedText style={styles.stat}>
+                {remaining === null ? "–" : remaining === 0 ? "Goal reached" : remaining.toLocaleString()}
+              </ThemedText>
+              {remaining !== null && remaining > 0 && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  steps
+                </ThemedText>
+              )}
+            </Card>
+          </View>
+          
+          <Card>
+            <ThemedText type="smallBold">Last 7 days</ThemedText>
+            <WeekBars days={week} goal={goal} />
+          </Card>
+          
+          <Card style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <ThemedText type="smallBold">Step counting</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {tracking ? "On, also when the app is closed" : "Paused, steps are not recorded"}
+              </ThemedText>
+            </View>
+            <Switch
+              value={tracking}
+              onValueChange={setTracking}
+              trackColor={{ false: theme.track, true: theme.primarySoft }}
+              thumbColor={tracking ? theme.primary : theme.textSecondary}
+            />
+          </Card>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -80,36 +135,48 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
+    paddingHorizontal: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.three,
     maxWidth: MaxContentWidth,
   },
   scroll: {
     alignSelf: 'stretch',
   },
-  hero: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  content: {
     gap: Spacing.three,
+    paddingVertical: Spacing.three,
+  },
+  ringCard: {
+    alignItems: "center",
     paddingVertical: Spacing.four,
   },
-  label: {
-    textTransform: 'uppercase',
-  },
   count: {
-    textAlign: 'center',
+    fontSize: 44,
+    lineHeight: 52,
+    fontWeight: 700,
   },
-  message: {
-    textAlign: 'center',
+  centered: {
+    textAlign: "center",
   },
-  toggle: {
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
+  row: {
+    flexDirection: "row",
+    gap: Spacing.three,
   },
-  stop: { backgroundColor: '#ef4444' },
-  start: { backgroundColor: '#22c55e' },
-  toggleText: { color: '#fff' },
+  half: {
+    flex: 1,
+  },
+  stat: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: 700,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  switchText: {
+    flex: 1,
+    gap: Spacing.half,
+  },
 });

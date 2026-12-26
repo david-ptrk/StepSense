@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { StyleSheet, Switch, View } from "react-native";
 
+import { Card } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
-import { useReminder } from "@/hooks/use-reminder";
 import { useTheme } from "@/hooks/use-theme";
+import { useApp } from "@/lib/app-context";
 
-export function ReminderCard({ goalReached }: { goalReached: boolean }) {
-    const { enabled, toggle } = useReminder(goalReached);
+export function ReminderCard() {
+    const { reminder } = useApp();
     const theme = useTheme();
     const [message, setMessage] = useState<string | null>(null);
     
     const onChange = async (on: boolean) => {
         try {
-            const ok = await toggle(on);
+            const ok = await reminder.toggle(on);
             setMessage(ok ? null : "Notifications are blocked. Enable them for StepSense in your phone settings.");
         } catch {
             setMessage("Could not change the reminder. Try again.");
@@ -22,26 +22,39 @@ export function ReminderCard({ goalReached }: { goalReached: boolean }) {
     };
     
     return (
-        <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
             <View style={styles.row}>
-                <ThemedText type="small">Daily reminder at 8 PM</ThemedText>
-                <Switch value={enabled} onValueChange={onChange} />
+                <View style={styles.text}>
+                    <ThemedText type="smallBold">Daily reminder</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                        A notification at 8 PM, skipped when you've already reached your goal
+                    </ThemedText>
+                </View>
+                <Switch
+                    value={reminder.enabled}
+                    onValueChange={onChange}
+                    trackColor={{ false: theme.track, true: theme.primarySoft }}
+                    thumbColor={reminder.enabled ? theme.primary : theme.textSecondary}
+                />
             </View>
-            {message && <ThemedText type="small">{message}</ThemedText>}
-        </ThemedView>
+            {message && (
+                <ThemedText type="small" themeColor="danger">
+                    {message}
+                </ThemedText>
+            )}
+        </Card>
     );
 }
 
 const styles = StyleSheet.create({
-    card: {
-        alignSelf: "stretch",
-        borderRadius: 12,
-        padding: Spacing.three,
-        gap: Spacing.two,
-    },
     row: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: Spacing.two,
+    },
+    text: {
+        flex: 1,
+        gap: Spacing.half,
     },
 });

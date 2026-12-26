@@ -1,28 +1,28 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { Card } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 type Props = {
-    steps: number;
     goal: number | null;
     onSave: (goal: number) => Promise<void>;
 };
 
-export function GoalCard({ steps, goal, onSave }: Props) {
+export function GoalCard({ goal, onSave }: Props) {
+    const theme = useTheme();
     const [text, setText] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     
     if (goal === null) return null;
     
-    const progress = Math.min(100, Math.round((steps / goal) * 100));
-    
     const save = async () => {
         const value = Number(text);
         if (!Number.isInteger(value) || value < 1000 || value > 100000) {
-            setError('Enter a whole number from 1000 to 100000');
+            setError('Enter a whole number from 1,000 to 100,000');
             return;
         }
         setSaving(true);
@@ -38,62 +38,59 @@ export function GoalCard({ steps, goal, onSave }: Props) {
     };
     
     return (
-        <View style={styles.card}>
-            <View style={styles.track}>
-                <View style={[styles.fill, { width: `${progress}%` }]} />
-            </View>
-            <ThemedText type="small" style={styles.centered}>
-                {progress}% of {goal.toLocaleString()} step goal
+        <Card>
+            <ThemedText type="smallBold">Daily goal</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+                {goal.toLocaleString()} steps a day
             </ThemedText>
-            
             <View style={styles.row}>
                 <TextInput
-                    style={styles.input}
-                    placeholder={`Change goal (now ${goal})`}
-                    placeholderTextColor="#888"
+                    style={[
+                        styles.input,
+                        {
+                            color: theme.text,
+                            backgroundColor: theme.background,
+                            borderColor: theme.backgroundSelected,
+                        },
+                    ]}
+                    placeholder="New goal"
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="number-pad"
                     value={text}
                     onChangeText={setText}
                 />
-                <Pressable style={styles.button} onPress={save} disabled={saving}>
-                    <ThemedText style={styles.buttonText}>{saving ? '...' : 'Save'}</ThemedText>
+                <Pressable
+                    style={[styles.button, { backgroundColor: theme.primary }]}
+                    onPress={save}
+                    disabled={saving}
+                >
+                    <ThemedText style={{ color: theme.onPrimary }}>{saving ? '…' : 'Save'}</ThemedText>
                 </Pressable>
             </View>
             {error && (
-                <ThemedText type="small" style={styles.centered}>
+                <ThemedText type="small" themeColor="danger">
                     {error}
                 </ThemedText>
             )}
-        </View>
+        </Card>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { alignSelf: 'stretch', gap: Spacing.two },
-    track: {
-        height: 10,
-        borderRadius: 5,
-        backgroundColor: '#8884',
-        overflow: 'hidden',
+    row: { 
+        flexDirection: 'row', 
+        gap: Spacing.two,
     },
-    fill: { height: '100%', backgroundColor: '#22c55e' },
-    centered: { textAlign: 'center' },
-    row: { flexDirection: 'row', gap: Spacing.two },
     input: {
         flex: 1,
         borderWidth: 1,
-        borderColor: '#999',
         borderRadius: 12,
         padding: 12,
         fontSize: 16,
-        color: '#000',
-        backgroundColor: '#fff',
     },
     button: {
-        backgroundColor: '#208aef',
         borderRadius: 12,
         paddingHorizontal: 18,
         justifyContent: 'center',
     },
-    buttonText: { color: '#fff' },
 });

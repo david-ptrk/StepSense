@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { Card } from "./card";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { changePasswordRequest, deleteAccountRequest } from "@/lib/api";
@@ -69,7 +69,7 @@ export function AccountCard() {
     };
     
     return (
-        <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
             <Pressable style={styles.header} onPress={() => setOpen(!open)}>
                 <ThemedText type="small">Account</ThemedText>
                 <ThemedText type="small">{open ? "▲" : "▼"}</ThemedText>
@@ -114,11 +114,11 @@ export function AccountCard() {
                             />
                             {error && <ThemedText type="small">{error}</ThemedText>}
                             <Pressable
-                                style={[styles.button, styles.primary]}
+                                style={[styles.button, { backgroundColor: theme.primary }]}
                                 onPress={changePassword}
                                 disabled={busy}
                             >
-                                <ThemedText style={styles.buttonText}>
+                                <ThemedText style={{ color: theme.onPrimary }}>
                                     {busy ? "Saving…" : "Change password"}
                                 </ThemedText>
                             </Pressable>
@@ -146,11 +146,11 @@ export function AccountCard() {
                             />
                             {error && <ThemedText type="small">{error}</ThemedText>}
                             <Pressable
-                                style={[styles.button, styles.danger]}
+                                style={[styles.button, { backgroundColor: theme.danger }]}
                                 onPress={removeAccount}
                                 disabled={busy}
                             >
-                                <ThemedText style={styles.buttonText}>
+                                <ThemedText style={{ color: theme.onPrimary }}>
                                     {busy ? "Deleting…" : "Yes, delete everything"}
                                 </ThemedText>
                             </Pressable>
@@ -162,24 +162,22 @@ export function AccountCard() {
                     </Pressable>
                 </View>
             )}
-        </ThemedView>
+        </Card>
     );
 }
 
 const styles = StyleSheet.create({
-    card: {
-        alignSelf: "stretch",
-        borderRadius: 12,
-        padding: Spacing.three,
-        gap: Spacing.two,
-    },
     header: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
     },
-    body: { gap: Spacing.three },
-    form: { gap: Spacing.two },
+    body: {
+        gap: Spacing.three,
+    },
+    form: {
+        gap: Spacing.two,
+    },
     input: {
         borderWidth: 1,
         borderRadius: 12,
@@ -191,7 +189,4 @@ const styles = StyleSheet.create({
         padding: 12,
         alignItems: "center",
     },
-    primary: { backgroundColor: "#208AEF" },
-    danger: { backgroundColor: "#ef4444" },
-    buttonText: { color: "#fff" },
 });
