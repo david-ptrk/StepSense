@@ -49,7 +49,7 @@ Seven badges: First goal, 3-day, 7-day and 30-day streaks, 10K and 20K days, and
 ## Known limitations
 
 - Android only.
-- Step history belongs to the phone, not the account: a second account on the same phone sees the same steps.
+- Step history belongs to the phone, not the account. A new account ignores steps from before the day it was created (within about a day of grace), but two accounts used on the same phone can both receive that phone's steps from the same day.
 - Some phones stop background services aggressively. The home screen has a card with shortcuts to the battery and autostart settings. On some phones the autostart screen cannot be opened, and the card says so.
 - No deployment setup: SQLite and a laptop-based server, for local development only.
 - Streaks are judged by your current daily goal for every past day, so raising the goal can shorten a streak. Badges already earned are kept.

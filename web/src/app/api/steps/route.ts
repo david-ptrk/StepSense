@@ -1,7 +1,7 @@
 import { connection } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { dailySteps } from '@/db/schema';
+import { dailySteps, users } from '@/db/schema';
 import { getUserFromRequest } from '@/lib/auth';
 import { awardAchievements } from '@/lib/achievements';
 
@@ -47,6 +47,22 @@ export async function POST(request: Request) {
             { error: 'Expected { date: "YYYY-MM-DD", steps: non-negative integer }' },
             { status: 400 },
         );
+    }
+    
+    // A new account starts fresh: ignore steps from before it existed.
+    // One day of grace covers the difference between the phone's date and the server's.
+    const account = db
+        .select({ createdAt: users.createdAt })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .get();
+    if (account) {
+        const earliest = new Date(account.createdAt.getTime() - 24 * 60 * 60 * 1000)
+            .toISOString()
+            .slice(0, 10);
+        if (date < earliest) {
+            return Response.json({ ok: true, date, steps, ignored: true });
+        }
     }
     
     const now = new Date();
