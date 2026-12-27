@@ -8,7 +8,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { WeekBars } from "@/components/week-bars";
 
-import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useStreak } from "@/hooks/use-streak";
 import { useTheme } from "@/hooks/use-theme";
 import { useWeek } from "@/hooks/use-week";
@@ -45,7 +45,7 @@ export default function HomeScreen() {
   
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
@@ -73,6 +73,21 @@ export default function HomeScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               Sync: {sync}
             </ThemedText>
+          </Card>
+          
+          <Card style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <ThemedText type="smallBold">Step counting</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {tracking ? "On, also when the app is closed" : "Paused, steps are not recorded"}
+              </ThemedText>
+            </View>
+            <Switch
+              value={tracking}
+              onValueChange={setTracking}
+              trackColor={{ false: theme.track, true: theme.primarySoft }}
+              thumbColor={tracking ? theme.primary : theme.textSecondary}
+            />
           </Card>
           
           <View style={styles.row}>
@@ -106,21 +121,6 @@ export default function HomeScreen() {
             <ThemedText type="smallBold">Last 7 days</ThemedText>
             <WeekBars days={week} goal={goal} />
           </Card>
-          
-          <Card style={styles.switchRow}>
-            <View style={styles.switchText}>
-              <ThemedText type="smallBold">Step counting</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {tracking ? "On, also when the app is closed" : "Paused, steps are not recorded"}
-              </ThemedText>
-            </View>
-            <Switch
-              value={tracking}
-              onValueChange={setTracking}
-              trackColor={{ false: theme.track, true: theme.primarySoft }}
-              thumbColor={tracking ? theme.primary : theme.textSecondary}
-            />
-          </Card>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     paddingHorizontal: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
+    paddingBottom: Spacing.two,
     maxWidth: MaxContentWidth,
   },
   scroll: {

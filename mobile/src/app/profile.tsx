@@ -8,7 +8,7 @@ import { KeepAliveCard } from '@/components/keep-alive-card';
 import { ReminderCard } from '@/components/reminder-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
 
 export default function ProfileScreen() {
@@ -16,7 +16,7 @@ export default function ProfileScreen() {
     
     return (
         <ThemedView style={styles.container}>
-            <SafeAreaView style={styles.safeArea}>
+            <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
                 <ScrollView
                     style={styles.scroll}
                     contentContainerStyle={styles.content}
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         paddingHorizontal: Spacing.three,
-        paddingBottom: BottomTabInset + Spacing.three,
+        paddingBottom: Spacing.two,
         maxWidth: MaxContentWidth,
     },
     scroll: {

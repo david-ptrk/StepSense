@@ -7,7 +7,7 @@ import { Card } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { WeekBars } from "@/components/week-bars";
-import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useWeek } from "@/hooks/use-week";
 import { WeekSummary, fetchStats } from "@/lib/api";
@@ -72,7 +72,7 @@ export default function HistoryScreen() {
   
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     paddingHorizontal: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
+    paddingBottom: Spacing.two,
     maxWidth: MaxContentWidth,
   },
   scroll: {
