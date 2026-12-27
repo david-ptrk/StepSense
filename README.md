@@ -4,7 +4,7 @@ A step-counting app: an Expo (React Native) phone app plus a Next.js backend and
 
 ## Structure
 
-- `mobile/` Expo app: live step counting (also in the background), login, daily goal and streak, History tab with a weekly summary and achievements, optional daily reminder
+- `mobile/` Expo app with three tabs. Home: progress ring, streak, 7-day chart and the counting switch. History: weekly summary, bars and a daily list. Profile: daily goal, reminder, achievements, background tips and account settings.
 - `web/` Next.js app: API (`/api/*`), SQLite database (Drizzle), web dashboard with today's progress, goal, streak, a 7-day summary, a 14-day chart and achievements
 
 ## Run the web app
@@ -36,7 +36,7 @@ Steps are counted by a foreground service (`expo-android-pedometer`), so they ke
 
 ## Daily reminder
 
-A switch on the home screen turns on a daily notification at 8 PM (the phone's local time). It is scheduled on the phone, so it needs no server and works offline. The text is fixed ("Check your steps and keep your streak going"): it does not show today's count.
+A switch on the Profile tab turns on a daily notification at 8 PM (the phone's local time). It is scheduled on the phone, so it needs no server and works offline. The text is fixed ("Check your steps and keep your streak going"): it does not show today's count.
 
 It schedules one reminder per day for the next 14 days and refreshes them whenever the app opens. If the app is open and you have already reached your goal, today's reminder is cancelled. If you reach your goal while the app is closed, today's reminder still fires, because only the open app can cancel it. The text is fixed ("Check your steps and keep your streak going") and does not show today's count.
 
