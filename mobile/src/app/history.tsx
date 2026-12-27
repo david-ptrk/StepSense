@@ -1,119 +1,125 @@
-import { useCallback, useState } from "react";
-import { FlatList, StyleSheet } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 
+import { Card } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { BottomTabInset, Spacing } from "@/constants/theme";
-import { Achievement, DayRecord, WeekSummary, fetchHistory, fetchStats } from "@/lib/api";
+import { WeekBars } from "@/components/week-bars";
+import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { useWeek } from "@/hooks/use-week";
+import { WeekSummary, fetchStats } from "@/lib/api";
+import { useApp } from "@/lib/app-context";
 
 function formatDate(key: string) {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
   });
 }
 
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <ThemedText type="small" themeColor="textSecondary">
+        {label}
+      </ThemedText>
+      <ThemedText style={styles.statValue}>{value}</ThemedText>
+    </View>
+  );
+}
+
 export default function HistoryScreen() {
-  const [days, setDays] = useState<DayRecord[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [week, setWeek] = useState<WeekSummary | null>(null);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const { goal, steps } = useApp();
   const theme = useTheme();
+  const { days, reload } = useWeek();
+  const [summary, setSummary] = useState<WeekSummary | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   
-  const load = useCallback(async () => {
+  // Today uses the live count from the sensor
+  const bars = useMemo(
+    () =>
+      days.map((d, i) => (i === days.length - 1 ? { ...d, steps: Math.max(d.steps, steps) } : d)),
+    [days, steps],
+  );
+  
+  const loadSummary = useCallback(async () => {
     try {
-      const rows = await fetchHistory();
-      setDays(rows.slice(0, 7));
-      setError(null);
+      const stats = await fetchStats();
+      setSummary(stats.week);
     } catch {
-      setError('Could not load history');
+      // offline: the summary stays hidden
     }
-    
-    fetchStats()
-      .then((s) => {
-        setWeek(s.week);
-        setAchievements(s.achievements);
-      })
-      .catch(() => {}); // offline: the summary card just stays hidden
   }, []);
   
   useFocusEffect(
     useCallback(() => {
-      load();
-    }, [load]),
+      loadSummary();
+    }, [loadSummary]),
   );
   
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
+    await Promise.all([reload(), loadSummary()]);
     setRefreshing(false);
   };
   
-  const earnedCount = achievements.filter((a) => a.earned).length;
+  const change = summary?.changePercent;
   
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title">History</ThemedText>
-        {error && <ThemedText type="small">{error}</ThemedText>}
-        <FlatList
-          data={days}
-          keyExtractor={(item) => item.date}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          ListHeaderComponent={
-            week ? (
-              <ThemedView style={[styles.summary, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText type="small">Last 7 days</ThemedText>
-                <ThemedText type="code">{week.total.toLocaleString()} steps</ThemedText>
-                <ThemedText type="small">
-                  Average {week.average.toLocaleString()} per day · Goal hit {week.daysHit} of 7 days
-                </ThemedText>
-                {week.changePercent !== null && (
-                  <ThemedText type="small">
-                    {week.changePercent > 0 ? '+' : ''}
-                    {week.changePercent}% vs previous 7 days
-                  </ThemedText>
-                )}
-              </ThemedView>
-            ) : undefined
-          }
-          ListFooterComponent={
-            achievements.length > 0 ? (
-              <ThemedView style={styles.badges}>
-                <ThemedText type="small">
-                  Achievements ({earnedCount} / {achievements.length})
-                </ThemedText>
-                {achievements.map((a) => (
-                  <ThemedView
-                    key={a.key}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
+          <ThemedText type="subtitle">History</ThemedText>
+          
+          <Card>
+            <ThemedText type="smallBold">Last 7 days</ThemedText>
+            <WeekBars days={bars} goal={goal} height={140} />
+            {summary && (
+              <View style={styles.stats}>
+                <Stat label="Total" value={summary.total.toLocaleString()} />
+                <Stat label="Average" value={summary.average.toLocaleString()} />
+                <Stat label="Goal hit" value={`${summary.daysHit}/7`} />
+              </View>
+            )}
+            {change !== null && change !== undefined && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {change > 0 ? "+" : ""}
+                {change}% vs the 7 days before
+              </ThemedText>
+            )}
+          </Card>
+          
+          <Card>
+            <ThemedText type="smallBold">Daily steps</ThemedText>
+            {[...bars].reverse().map((d) => (
+              <View key={d.key} style={styles.row}>
+                <ThemedText type="small">{formatDate(d.key)}</ThemedText>
+                <View style={styles.rowEnd}>
+                  <ThemedText type="small">{d.steps.toLocaleString()}</ThemedText>
+                  <View
                     style={[
-                      styles.badge,
-                      { backgroundColor: theme.backgroundElement, opacity: a.earned ? 1 : 0.4 },
+                      styles.dot,
+                      {
+                        backgroundColor:
+                          goal !== null && d.steps >= goal ? theme.success : theme.track,
+                      },
                     ]}
-                  >
-                    <ThemedText>{a.name}</ThemedText>
-                    <ThemedText type="small">
-                      {a.earned ? `Earned ${a.date}` : a.description}
-                    </ThemedText>
-                  </ThemedView>
-                ))}
-              </ThemedView>
-            ) : undefined
-          }
-          renderItem={({ item }) => (
-            <ThemedView style={styles.row}>
-              <ThemedText>{formatDate(item.date)}</ThemedText>
-              <ThemedText type="code">{item.steps}</ThemedText>
-            </ThemedView>
-          )}
-        />
+                  />
+                </View>
+              </View>
+            ))}
+          </Card>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -122,31 +128,48 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: "center",
+    flexDirection: "row",
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.three,
+    maxWidth: MaxContentWidth,
+  },
+  scroll: {
+    alignSelf: "stretch",
+  },
+  content: {
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+  },
+  stats: {
+    flexDirection: "row",
     gap: Spacing.three,
   },
+  stat: {
+    flex: 1,
+  },
+  statValue: {
+    fontSize: 18,
+    lineHeight: 26,
+    fontWeight: 700,
+  },
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.two,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: Spacing.one,
   },
-  summary: {
-    borderRadius: 12,
-    padding: Spacing.three,
-    gap: Spacing.one,
-    marginBottom: Spacing.two,
-  },
-  badges: {
-    marginTop: Spacing.three,
+  rowEnd: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
   },
-  badge: {
-    borderRadius: 12,
-    padding: Spacing.three,
-    gap: Spacing.one,
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
 });

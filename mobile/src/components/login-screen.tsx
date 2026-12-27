@@ -71,20 +71,20 @@ export function LoginScreen() {
                     onChangeText={setPassword}
                 />
                 
-                {error && <ThemedText type="small">{error}</ThemedText>}
+                {error && <ThemedText type="small" themeColor='danger'>{error}</ThemedText>}
                 
-                <Pressable style={styles.button} onPress={submit} disabled={busy}>
+                <Pressable style={[styles.button, { backgroundColor: theme.primary }]} onPress={submit} disabled={busy}>
                     {busy ? (
-                        <ActivityIndicator color="#fff" />
+                        <ActivityIndicator color={theme.onPrimary} />
                     ) : (
-                        <ThemedText style={styles.buttonText}>
+                        <ThemedText style={{ color: theme.onPrimary }}>
                             {mode === 'login' ? 'Log in' : 'Sign up'}
                         </ThemedText>
                     )}
                 </Pressable>
                 
                 <Pressable onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
-                    <ThemedText type="small">
+                    <ThemedText type="small" themeColor='primary'>
                         {mode === 'login' ? 'No account? Sign up' : 'Have an account? Log in'}
                     </ThemedText>
                 </Pressable>
@@ -94,7 +94,9 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1 },
+    container: {
+        flex: 1,
+    },
     safeArea: {
         flex: 1,
         justifyContent: 'center',
@@ -108,10 +110,8 @@ const styles = StyleSheet.create({
         fontSize: 16,
     },
     button: {
-        backgroundColor: '#208AEF',
         borderRadius: 12,
         padding: 14,
         alignItems: 'center',
     },
-    buttonText: { color: '#fff' },
 });
