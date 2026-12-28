@@ -5,6 +5,8 @@ export const users = sqliteTable('users', {
     email: text('email').notNull().unique(),
     passwordHash: text('password_hash').notNull(),
     dailyGoal: integer('daily_goal').notNull().default(10000),
+    heightCm: integer('height_cm'),
+    weightKg: integer('weight_kg'),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 
