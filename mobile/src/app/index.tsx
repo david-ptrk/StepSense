@@ -13,6 +13,7 @@ import { useStreak } from "@/hooks/use-streak";
 import { useTheme } from "@/hooks/use-theme";
 import { useWeek } from "@/hooks/use-week";
 import { useApp } from "@/lib/app-context";
+import { estimate } from "@/lib/estimates";
 
 const STATUS_MESSAGES = {
   loading: "Starting step sensor…",
@@ -23,7 +24,7 @@ const STATUS_MESSAGES = {
 } as const;
 
 export default function HomeScreen() {
-  const { steps, status, sync, tracking, setTracking, goal } = useApp();
+  const { steps, status, sync, tracking, setTracking, goal, body } = useApp();
   const streak = useStreak();
   const { days } = useWeek();
   const theme = useTheme();
@@ -36,6 +37,7 @@ export default function HomeScreen() {
   );
   
   const progress = goal ? steps / goal : 0;
+  const est = estimate(steps, body?.heightCm ?? null, body?.weightKg ?? null);
   const remaining = goal ? Math.max(goal - steps, 0) : null;
   const dateText = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -114,6 +116,21 @@ export default function HomeScreen() {
                   steps
                 </ThemedText>
               )}
+            </Card>
+          </View>
+          
+          <View style={styles.row}>
+            <Card style={styles.half}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Distance (est.)
+              </ThemedText>
+              <ThemedText style={styles.stat}>{est.km.toFixed(2)} km</ThemedText>
+            </Card>
+            <Card style={styles.half}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Calories (est.)
+              </ThemedText>
+              <ThemedText style={styles.stat}>{Math.round(est.kcal)} kcal</ThemedText>
             </Card>
           </View>
           

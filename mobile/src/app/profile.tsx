@@ -8,6 +8,7 @@ import { KeepAliveCard } from '@/components/keep-alive-card';
 import { ReminderCard } from '@/components/reminder-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BodyCard } from '@/components/body-card';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
 
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
                 >
                     <ThemedText type="subtitle">Profile</ThemedText>
                     <GoalCard goal={goal} onSave={updateGoal} />
+                    <BodyCard />
                     <ReminderCard />
                     <AchievementsCard />
                     <KeepAliveCard />

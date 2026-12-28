@@ -148,3 +148,25 @@ export async function deleteAccountRequest(password: string) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? 'Could not delete the account');
 }
+
+export type Body = {
+    heightCm: number | null;
+    weightKg: number | null;
+};
+
+export async function fetchBody(): Promise<Body> {
+    const res = await request('/api/me');
+    if (!res.ok) throw new Error(`GET /api/me failed: ${res.status}`);
+    const data = await res.json();
+    return { heightCm: data.user.heightCm ?? null, weightKg: data.user.weightKg ?? null };
+}
+
+export async function saveBody(heightCm: number, weightKg: number): Promise<Body> {
+    const res = await request('/api/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ heightCm, weightKg }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'Could not save');
+    return { heightCm: data.user.heightCm, weightKg: data.user.weightKg };
+}
