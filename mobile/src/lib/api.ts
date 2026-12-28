@@ -85,23 +85,6 @@ export async function saveSteps(date: string, steps: number) {
     if (!res.ok) throw new Error(`POST /api/steps failed: ${res.status}`);
 }
 
-export async function fetchGoal(): Promise<number> {
-    const res = await request('/api/me');
-    if (!res.ok) throw new Error(`GET /api/me failed: ${res.status}`);
-    const data = await res.json();
-    return data.user.dailyGoal;
-}
-
-export async function saveGoal(goal: number): Promise<number> {
-    const res = await request('/api/me', {
-        method: 'PATCH',
-        body: JSON.stringify({ dailyGoal: goal }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error ?? 'Could not save goal');
-    return data.user.dailyGoal;
-}
-
 export type WeekSummary = {
     total: number;
     average: number;
@@ -154,19 +137,41 @@ export type Body = {
     weightKg: number | null;
 };
 
-export async function fetchBody(): Promise<Body> {
+
+export type Profile = {
+    dailyGoal: number;
+    heightCm: number | null;
+    weightKg: number | null;
+    profileChangedAt: number; // when it was last changed, ms
+};
+
+function toProfile(user: Record<string, unknown>): Profile {
+    return {
+        dailyGoal: user.dailyGoal as number,
+        heightCm: (user.heightCm as number | null) ?? null,
+        weightKg: (user.weightKg as number | null) ?? null,
+        profileChangedAt: (user.profileChangedAt as number | undefined) ?? 0,
+    };
+}
+
+export async function fetchProfile(): Promise<Profile> {
     const res = await request('/api/me');
     if (!res.ok) throw new Error(`GET /api/me failed: ${res.status}`);
     const data = await res.json();
-    return { heightCm: data.user.heightCm ?? null, weightKg: data.user.weightKg ?? null };
+    return toProfile(data.user);
 }
 
-export async function saveBody(heightCm: number, weightKg: number): Promise<Body> {
+// changedAt says when the change was made on this phone. If the server already has a newer
+// change, it ignores this one and returns its own values, which we then adopt.
+export async function pushProfile(
+    values: { dailyGoal?: number; heightCm?: number; weightKg?: number },
+    changedAt: number,
+): Promise<Profile> {
     const res = await request('/api/me', {
         method: 'PATCH',
-        body: JSON.stringify({ heightCm, weightKg }),
+        body: JSON.stringify({ ...values, changedAt }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? 'Could not save');
-    return { heightCm: data.user.heightCm, weightKg: data.user.weightKg };
+    return toProfile(data.user);
 }

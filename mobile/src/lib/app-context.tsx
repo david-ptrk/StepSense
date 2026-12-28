@@ -1,30 +1,38 @@
 import { createContext, ReactNode, useContext } from 'react';
 
-import { useGoal } from '@/hooks/use-goal';
+import { useProfile } from '@/hooks/use-profile';
 import { useReminder } from '@/hooks/use-reminder';
 import { useStepCounter } from '@/hooks/use-step-counter';
-
 import { Body } from '@/lib/api';
-import { useBody } from '@/hooks/user-body';
 
 type AppState = ReturnType<typeof useStepCounter> & {
     goal: number | null;
     updateGoal: (value: number) => Promise<void>;
-    reminder: ReturnType<typeof useReminder>;
-    body: Body | null;
+    body: Body;
     updateBody: (heightCm: number, weightKg: number) => Promise<void>;
+    pendingProfile: boolean;
+    reminder: ReturnType<typeof useReminder>;
 };
 
 const AppContext = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
     const counter = useStepCounter();
-    const { goal, update } = useGoal();
-    const { body, update: updateBody } = useBody();
-    const reminder = useReminder(goal !== null && counter.steps >= goal);
+    const profile = useProfile();
+    const reminder = useReminder(profile.goal !== null && counter.steps >= profile.goal);
     
     return (
-        <AppContext.Provider value={{ ...counter, goal, updateGoal: update, reminder, body, updateBody }}>
+        <AppContext.Provider
+            value={{
+                ...counter,
+                goal: profile.goal,
+                updateGoal: (value) => profile.edit({ dailyGoal: value }),
+                body: { heightCm: profile.heightCm, weightKg: profile.weightKg },
+                updateBody: (heightCm, weightKg) => profile.edit({ heightCm, weightKg }),
+                pendingProfile: profile.pending,
+                reminder,
+            }}
+        >
             {children}
         </AppContext.Provider>
     );

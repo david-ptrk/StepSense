@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { authenticate, setAuthToken, setUnauthorizedHandler, logoutRequest } from '@/lib/api';
+import { clearCache } from '@/lib/cache';
 
 const KEY = 'stepsense_token';
 
@@ -26,6 +27,7 @@ export function SessionProvider({ children}: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     
     const applyToken = useCallback(async (value: string | null) => {
+        await clearCache();
         setAuthToken(value);
         setToken(value);
         if (value) await SecureStore.setItemAsync(KEY, value);

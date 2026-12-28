@@ -13,7 +13,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
 
 export default function ProfileScreen() {
-    const { goal, updateGoal } = useApp();
+    const { goal, updateGoal, pendingProfile } = useApp();
     
     return (
         <ThemedView style={styles.container}>
@@ -25,6 +25,12 @@ export default function ProfileScreen() {
                     showsVerticalScrollIndicator={false}
                 >
                     <ThemedText type="subtitle">Profile</ThemedText>
+                    {pendingProfile && (
+                        <ThemedText type="small" themeColor="textSecondary">
+                            Changes are saved on this phone and will sync when you're back online.
+                        </ThemedText>
+                    )}
+                    
                     <GoalCard goal={goal} onSave={updateGoal} />
                     <BodyCard />
                     <ReminderCard />
