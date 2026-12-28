@@ -4,7 +4,7 @@ A step-counting app: an Expo (React Native) phone app plus a Next.js backend and
 
 ## Structure
 
-- `mobile/` Expo app with three tabs. Home: progress ring, streak, 7-day chart and the counting switch. History: weekly summary, bars and a daily list. Profile: daily goal, reminder, achievements, background tips and account settings.
+- `mobile/` Expo app with three tabs. Home: progress ring, counting switch, streak, distance & calorie estimates, and 7-day chart. History: weekly summary, bars and a daily list. Profile: daily goal, height and weight, reminder, achievements, background tips and account settings.
 - `web/` Next.js app: API (`/api/*`), SQLite database (Drizzle), web dashboard with today's progress, goal, streak, a 7-day summary, a 14-day chart and achievements
 
 ## Run the web app
@@ -45,6 +45,10 @@ It uses `expo-notifications`, which is native code, so the installed development
 ## Achievements
 
 Seven badges: First goal, 3-day, 7-day and 30-day streaks, 10K and 20K days, and 100K total steps. They are checked on the server every time steps are saved, so the phone's regular sync is what awards them. A badge is stored with the date it was earned and is never removed, even if you later raise your goal. The list comes from `GET /api/stats`, and the badge rules are in `web/src/lib/achievements.ts`.
+
+## Distance and calories
+
+Home shows an estimate of the distance walked and calories burned today. Distance is steps times a stride of about 0.414 of your height. Calories are about 0.57 kcal per kg of body weight per km. Height and weight are set on the Profile tab and stored on the account (`heightCm`, `weightKg`), and until they are set the app assumes 170 cm and 70 kg. These are rough estimates, not measurements, and they are not shown on the web dashboard yet.
 
 ## Known limitations
 
