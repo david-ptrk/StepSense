@@ -86,7 +86,7 @@ export async function updateGoalAction(formData: FormData) {
     const goal = Number(formData.get('goal'));
     if (!Number.isInteger(goal) || goal < 1000 || goal > 100000) return;
     
-    db.update(users).set({ dailyGoal: goal }).where(eq(users.id, user.id)).run();
+    db.update(users).set({ dailyGoal: goal, profileChangedAt: Date.now() }).where(eq(users.id, user.id)).run();
     revalidatePath('/'); // reload the dashboard with the new goal
 }
 

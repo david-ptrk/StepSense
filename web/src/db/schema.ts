@@ -7,6 +7,7 @@ export const users = sqliteTable('users', {
     dailyGoal: integer('daily_goal').notNull().default(10000),
     heightCm: integer('height_cm'),
     weightKg: integer('weight_kg'),
+    profileChangedAt: integer('profile_changed_at').notNull().default(0), // ms since 1970
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 

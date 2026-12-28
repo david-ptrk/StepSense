@@ -50,6 +50,7 @@ function findUserByToken(token: string) {
             dailyGoal: users.dailyGoal,
             heightCm: users.heightCm,
             weightKg: users.weightKg,
+            profileChangedAt: users.profileChangedAt,
         })
         .from(sessions)
         .innerJoin(users, eq(users.id, sessions.userId))
