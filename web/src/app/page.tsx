@@ -23,7 +23,7 @@ async function Dashboard() {
   
   const goal = user.dailyGoal;
   
-  const rows = db
+  const rows = await db
     .select()
     .from(dailySteps)
     .where(eq(dailySteps.userId, user.id))
@@ -45,9 +45,9 @@ async function Dashboard() {
   });
   
   const today = days[days.length - 1];
-  const streaks = computeStreaks(user.id, goal, today.key);
-  const week = computeWeek(user.id, goal, today.key);
-  const badges = listAchievements(user.id);
+  const streaks = await computeStreaks(user.id, goal, today.key);
+  const week = await computeWeek(user.id, goal, today.key);
+  const badges = await listAchievements(user.id);
   const earnedCount = badges.filter((b) => b.earned).length;
   const activeDays = days.filter((d) => d.steps > 0);
   const total = days.reduce((sum, d) => sum + d.steps, 0);

@@ -1,7 +1,12 @@
-import { defineConfig } from "drizzle-kit";
+import { defineConfig } from 'drizzle-kit';
 
+// With no variables set this pushes to the local file. Set both to push to Turso.
 export default defineConfig({
-    dialect: 'sqlite',
     schema: './src/db/schema.ts',
-    dbCredentials: { url: './stepsense.db' },
-})
+    out: './drizzle',
+    dialect: 'turso',
+    dbCredentials: {
+        url: process.env.TURSO_DATABASE_URL ?? 'file:stepsense.db',
+        authToken: process.env.TURSO_AUTH_TOKEN,
+    },
+});

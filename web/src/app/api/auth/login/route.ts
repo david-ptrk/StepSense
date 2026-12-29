@@ -16,7 +16,7 @@ export async function POST(request: Request) {
         );
     }
     
-    const user = db.select().from(users).where(eq(users.email, email)).get();
+    const user = await db.select().from(users).where(eq(users.email, email)).get();
     const ok = user ? await verifyPassword(password, user.passwordHash) : false;
     
     // Same message for "no such email" and "wrong password", so it doesn't reveal which emails exist
@@ -25,6 +25,6 @@ export async function POST(request: Request) {
     }
     
     clearAttempts(email);
-    const { token } = createSession(user.id);
+    const { token } = await createSession(user.id);
     return Response.json({ user: { id: user.id, email: user.email }, token });
 }

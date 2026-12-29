@@ -1,10 +1,10 @@
-import { getUserFromRequest } from "@/lib/auth";
-import { computeStreaks, computeWeek } from "@/lib/stats";
-import { listAchievements } from "@/lib/achievements";
+import { getUserFromRequest } from '@/lib/auth';
+import { computeStreaks, computeWeek } from '@/lib/stats';
+import { listAchievements } from '@/lib/achievements';
 
 // GET /api/stats?today=2026-12-16
 export async function GET(request: Request) {
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
     
     const today = new URL(request.url).searchParams.get('today') ?? '';
@@ -13,8 +13,8 @@ export async function GET(request: Request) {
     }
     
     return Response.json({
-        ...computeStreaks(user.id, user.dailyGoal, today),
-        week: computeWeek(user.id, user.dailyGoal, today),
-        achievements: listAchievements(user.id),
+        ...(await computeStreaks(user.id, user.dailyGoal, today)),
+        week: await computeWeek(user.id, user.dailyGoal, today),
+        achievements: await listAchievements(user.id),
     });
 }

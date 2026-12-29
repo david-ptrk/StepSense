@@ -10,10 +10,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // GET /api/steps -> this user's last 30 days, newest first
 export async function GET(request: Request) {
     await connection(); // read the database on every request, never prerender
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
     
-    const rows = db
+    const rows = await db
         .select()
         .from(dailySteps)
         .where(eq(dailySteps.userId, user.id))
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 
 // POST /api/steps  { "date": "2026-12-02", "steps": 4200 }
 export async function POST(request: Request) {
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
     
     let body: unknown;
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     
     // A new account starts fresh: ignore steps from before it existed.
     // One day of grace covers the difference between the phone's date and the server's.
-    const account = db
+    const account = await db
         .select({ createdAt: users.createdAt })
         .from(users)
         .where(eq(users.id, user.id))
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     }
     
     const now = new Date();
-    db.insert(dailySteps)
+    await db.insert(dailySteps)
         .values({ userId: user.id, date, steps, updatedAt: now })
         .onConflictDoUpdate({
             target: [dailySteps.userId, dailySteps.date],
@@ -74,6 +74,6 @@ export async function POST(request: Request) {
         })
         .run();
     
-    awardAchievements(user.id, user.dailyGoal, date);
+    await awardAchievements(user.id, user.dailyGoal, date);
     return Response.json({ ok: true, date, steps });
 }

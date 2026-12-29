@@ -15,18 +15,18 @@ export async function POST(request: Request) {
         );
     }
     
-    const existing = db.select({ id: users.id }).from(users).where(eq(users.email, email)).get();
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).get();
     if (existing) {
         return Response.json({ error: 'Email already registered' }, { status: 409 });
     }
     
     const passwordHash = await hashPassword(password);
-    const user = db
+    const user = await db
         .insert(users)
         .values({ email, passwordHash, createdAt: new Date() })
         .returning({ id: users.id, email: users.email })
         .get();
     
-    const { token } = createSession(user.id);
+    const { token } = await createSession(user.id);
     return Response.json({ user, token }, { status: 201 });
 }

@@ -19,7 +19,7 @@ import { allowAttempt, clearAttempts } from "@/lib/rate-limit";
 import { changePassword, deleteAccount } from '@/lib/account';
 
 async function startSession(userId: number) {
-    const { token, expiresAt } = createSession(userId);
+    const { token, expiresAt } = await createSession(userId);
     (await cookies()).set(SESSION_COOKIE, token, {
         httpOnly: true,
         sameSite: 'lax',
@@ -42,7 +42,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
         return { error: 'Too many attempts. Try again in 15 minutes.' };
     }
     
-    const user = db.select().from(users).where(eq(users.email, email)).get();
+    const user = await db.select().from(users).where(eq(users.email, email)).get();
     const ok = user ? await verifyPassword(password, user.passwordHash) : false;
     if (!user || !ok) return { error: 'Invalid email or password' };
     
@@ -56,12 +56,12 @@ export async function signupAction(_prev: FormState, formData: FormData): Promis
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 200) {
         return { error: 'A valid email and a password of at least 8 characters are required' };
     }
-    if (db.select({ id: users.id }).from(users).where(eq(users.email, email)).get()) {
+    if (await db.select({ id: users.id }).from(users).where(eq(users.email, email)).get()) {
         return { error: 'Email already registered' };
     }
     
     const passwordHash = await hashPassword(password);
-    const user = db
+    const user = await db
         .insert(users)
         .values({ email, passwordHash, createdAt: new Date() })
         .returning({ id: users.id })
@@ -74,7 +74,7 @@ export async function signupAction(_prev: FormState, formData: FormData): Promis
 export async function logoutAction() {
     const jar = await cookies();
     const token = jar.get(SESSION_COOKIE)?.value;
-    if (token) deleteSession(token);
+    if (token) await deleteSession(token);
     jar.delete(SESSION_COOKIE);
     redirect('/login');
 }
@@ -86,7 +86,7 @@ export async function updateGoalAction(formData: FormData) {
     const goal = Number(formData.get('goal'));
     if (!Number.isInteger(goal) || goal < 1000 || goal > 100000) return;
     
-    db.update(users).set({ dailyGoal: goal, profileChangedAt: Date.now() }).where(eq(users.id, user.id)).run();
+    await db.update(users).set({ dailyGoal: goal, profileChangedAt: Date.now() }).where(eq(users.id, user.id)).run();
     revalidatePath('/'); // reload the dashboard with the new goal
 }
 

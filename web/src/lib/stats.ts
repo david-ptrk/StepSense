@@ -1,25 +1,21 @@
 import { and, eq, gte, lte } from 'drizzle-orm';
+
 import { db } from '@/db';
 import { dailySteps } from '@/db/schema';
 
-// "2026-12-16" -> "2026-12-15", calculated in UTC so time zones and daylight saving can't shift it
 function previousDay(key: string) {
     const [y, m, d] = key.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
-export function computeStreaks(userId: number, goal: number, today: string) {
-    // Every date on which this user reached the goal
-    const hit = new Set(
-        db
-            .select({ date: dailySteps.date })
-            .from(dailySteps)
-            .where(and(eq(dailySteps.userId, userId), gte(dailySteps.steps, goal)))
-            .all()
-            .map((row) => row.date),
-    );
+export async function computeStreaks(userId: number, goal: number, today: string) {
+    const rows = await db
+        .select({ date: dailySteps.date })
+        .from(dailySteps)
+        .where(and(eq(dailySteps.userId, userId), gte(dailySteps.steps, goal)))
+        .all();
+    const hit = new Set(rows.map((row) => row.date));
     
-    // Current streak: count back from today, or from yesterday if today isn't done yet
     let cursor = hit.has(today) ? today : previousDay(today);
     let current = 0;
     while (hit.has(cursor)) {
@@ -27,7 +23,6 @@ export function computeStreaks(userId: number, goal: number, today: string) {
         cursor = previousDay(cursor);
     }
     
-    // Best streak: the longest run of consecutive dates
     let best = 0;
     let run = 0;
     let previous: string | null = null;
@@ -45,11 +40,11 @@ function daysBefore(key: string, n: number) {
     return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10);
 }
 
-export function computeWeek(userId: number, goal: number, today: string) {
+export async function computeWeek(userId: number, goal: number, today: string) {
     const thisStart = daysBefore(today, 6); // last 7 days, including today
     const prevStart = daysBefore(today, 13); // the 7 days before that
     
-    const rows = db
+    const rows = await db
         .select({ date: dailySteps.date, steps: dailySteps.steps })
         .from(dailySteps)
         .where(and(eq(dailySteps.userId, userId), gte(dailySteps.date, prevStart), lte(dailySteps.date, today)))

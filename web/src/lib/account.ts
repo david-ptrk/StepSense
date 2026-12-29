@@ -13,7 +13,7 @@ async function checkPassword(userId: number, password: string): Promise<Result> 
     if (!allowAttempt(key)) {
         return { ok: false, status: 429, error: 'Too many attempts. Try again later' };
     }
-    const row = db
+    const row = await db
         .select({ passwordHash: users.passwordHash })
         .from(users)
         .where(eq(users.id, userId))
@@ -38,8 +38,8 @@ export async function changePassword(
     if (!check.ok) return check;
     
     const passwordHash = await hashPassword(newPassword);
-    db.update(users).set({ passwordHash }).where(eq(users.id, userId)).run();
-    deleteOtherSessions(userId, currentToken);
+    await db.update(users).set({ passwordHash }).where(eq(users.id, userId)).run();
+    await deleteOtherSessions(userId, currentToken);
     return { ok: true };
 }
 
@@ -48,6 +48,6 @@ export async function deleteAccount(userId: number, password: string): Promise<R
     const check = await checkPassword(userId, password);
     if (!check.ok) return check;
     
-    db.delete(users).where(eq(users.id, userId)).run();
+    await db.delete(users).where(eq(users.id, userId)).run();
     return { ok: true };
 }

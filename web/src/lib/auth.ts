@@ -33,17 +33,17 @@ function hashToken(token: string) {
 }
 
 // The raw token goes to the client once. Only its hash is stored.
-export function createSession(userId: number) {
+export async function createSession(userId: number) {
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-    db.insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt }).run();
+    await db.insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt }).run();
     return { token, expiresAt };
 }
 
 export const SESSION_COOKIE = 'stepsense_session';
 
-function findUserByToken(token: string) {
-    const row = db
+async function findUserByToken(token: string) {
+    const row = await db
         .select({
             id: users.id,
             email: users.email,
@@ -61,10 +61,9 @@ function findUserByToken(token: string) {
 }
 
 // Phone: reads "Authorization: Bearer <token>"
-export function getUserFromRequest(request: Request) {
-    const header = request.headers.get('authorization');
-    if (!header?.startsWith('Bearer ')) return null;
-    return findUserByToken(header.slice('Bearer '.length));
+export async function getUserFromRequest(request: Request) {
+    const token = bearerToken(request);
+    return token ? findUserByToken(token) : null;
 }
 
 // Browser: reads the session cookie
@@ -74,8 +73,8 @@ export async function getCurrentUser() {
     return token ? findUserByToken(token) : null;
 }
 
-export function deleteSession(token: string) {
-    db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token))).run();
+export async function deleteSession(token: string) {
+    await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token))).run();
 }
 
 // The raw token from "Authorization: Bearer <token>", or null
@@ -85,8 +84,9 @@ export function bearerToken(request: Request) {
 }
 
 // Keeps the session that uses this token and signs the user out everywhere else
-export function deleteOtherSessions(userId: number, keepToken: string) {
-    db.delete(sessions)
+export async function deleteOtherSessions(userId: number, keepToken: string) {
+    await db
+        .delete(sessions)
         .where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, hashToken(keepToken))))
         .run();
 }

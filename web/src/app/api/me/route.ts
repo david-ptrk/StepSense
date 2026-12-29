@@ -4,7 +4,7 @@ import { users } from '@/db/schema';
 import { getUserFromRequest } from '@/lib/auth';
 
 export async function GET(request: Request) {
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
     return Response.json({ user });
 }
@@ -17,7 +17,7 @@ function wholeNumberIn(value: unknown, min: number, max: number) {
 // Any of the first three. changedAt is when the change was made on the device (ms),
 // so an edit made offline can be recognised as older than what the server already has.
 export async function PATCH(request: Request) {
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
     
     const body = await request.json().catch(() => null);
@@ -72,7 +72,7 @@ export async function PATCH(request: Request) {
     const now = Date.now();
     const stamp = changedAt === undefined ? now : Math.min(changedAt, now + 5 * 60 * 1000);
     
-    db.update(users)
+    await db.update(users)
         .set({ ...updates, profileChangedAt: stamp })
         .where(eq(users.id, user.id))
         .run();

@@ -15,11 +15,11 @@ export const BADGES = [
 ] as const;
 
 // Saves any badge this user now qualifies for. A badge already earned is never removed.
-export function awardAchievements(userId: number, goal: number, today: string) {
-    const { best } = computeStreaks(userId, goal, today);
+export async function awardAchievements(userId: number, goal: number, today: string) {
+    const { best } = await computeStreaks(userId, goal, today);
     
-    const facts = 
-        db
+    const facts =
+        (await db
             .select({
                 maxSteps: sql<number>`coalesce(max(${dailySteps.steps}), 0)`,
                 total: sql<number>`coalesce(sum(${dailySteps.steps}), 0)`,
@@ -27,7 +27,7 @@ export function awardAchievements(userId: number, goal: number, today: string) {
             })
             .from(dailySteps)
             .where(eq(dailySteps.userId, userId))
-            .get() ?? { maxSteps: 0, total: 0, goalDays: 0 };
+            .get()) ?? { maxSteps: 0, total: 0, goalDays: 0 };
     
     const qualifies: Record<string, boolean> = {
         first_goal: facts.goalDays >= 1,
@@ -41,7 +41,8 @@ export function awardAchievements(userId: number, goal: number, today: string) {
     
     for (const badge of BADGES) {
         if (qualifies[badge.key]) {
-            db.insert(achievements)
+            await db
+                .insert(achievements)
                 .values({ userId, key: badge.key, date: today })
                 .onConflictDoNothing()
                 .run();
@@ -50,15 +51,13 @@ export function awardAchievements(userId: number, goal: number, today: string) {
 }
 
 // Every badge, with whether this user has earned it and when
-export function listAchievements(userId: number) {
-    const earned = new Map(
-        db
-            .select({ key: achievements.key, date: achievements.date })
-            .from(achievements)
-            .where(eq(achievements.userId, userId))
-            .all()
-            .map((row) => [row.key, row.date]),
-    );
+export async function listAchievements(userId: number) {
+    const rows = await db
+        .select({ key: achievements.key, date: achievements.date })
+        .from(achievements)
+        .where(eq(achievements.userId, userId))
+        .all();
+    const earned = new Map(rows.map((row) => [row.key, row.date]));
     
     return BADGES.map((badge) => ({
         ...badge,

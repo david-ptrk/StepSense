@@ -3,7 +3,7 @@ import { bearerToken, getUserFromRequest } from '@/lib/auth';
 
 // POST /api/account/password { "currentPassword": "...", "newPassword": "..." }
 export async function POST(request: Request) {
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     const token = bearerToken(request);
     if (!user || !token) return Response.json({ error: 'Not logged in' }, { status: 401 });
     

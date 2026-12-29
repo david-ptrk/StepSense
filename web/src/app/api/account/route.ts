@@ -3,7 +3,7 @@ import { getUserFromRequest } from '@/lib/auth';
 
 // DELETE /api/account { "password": "..." }
 export async function DELETE(request: Request) {
-    const user = getUserFromRequest(request);
+    const user = await getUserFromRequest(request);
     if (!user) return Response.json({ error: 'Not logged in' }, { status: 401 });
     
     const body = await request.json().catch(() => null);
