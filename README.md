@@ -50,6 +50,20 @@ Seven badges: First goal, 3-day, 7-day and 30-day streaks, 10K and 20K days, and
 
 Home shows an estimate of the distance walked and calories burned today. Distance is steps times a stride of about 0.414 of your height. Calories are about 0.57 kcal per kg of body weight per km. Height and weight are set on the Profile tab and stored on the account (`heightCm`, `weightKg`), and until they are set the app assumes 170 cm and 70 kg. These are rough estimates, not measurements, and they are not shown on the web dashboard yet.
 
+## Offline behaviour
+
+Step counting never needs the server: the count comes from the phone's sensor, and the phone also keeps its own records of recent days. Without a connection:
+
+- Home, History and the reminder keep working from the phone's own data.
+- The goal, height and weight are saved on the phone. A change made offline is sent when the connection is back. If the same setting was changed somewhere newer (for example on the web), the newest change wins, judged by timestamps from the two devices' clocks.
+- The streak, weekly summary and badges show the last numbers the phone saved, with a note saying so. Only the server calculates them.
+- History falls back to the phone's own step records. Days before the account existed are skipped, matching the server's rule.
+- Logging in, signing up and the account settings need the server.
+
+When the connection returns, the app uploads every day it missed since its last successful sync (up to 30 days), and keeps the higher step count for each day.
+
+The development build loads its code from the laptop, so a fully offline restart can only be tested with a release build.
+
 ## Known limitations
 
 - Android only.
@@ -57,3 +71,4 @@ Home shows an estimate of the distance walked and calories burned today. Distanc
 - Some phones stop background services aggressively. The home screen has a card with shortcuts to the battery and autostart settings. On some phones the autostart screen cannot be opened, and the card says so.
 - No deployment setup: SQLite and a laptop-based server, for local development only.
 - Streaks are judged by your current daily goal for every past day, so raising the goal can shorten a streak. Badges already earned are kept.
+- Saved copies on the phone (profile, streak, summary, badges) are cleared when you log out, so another account never sees them.
