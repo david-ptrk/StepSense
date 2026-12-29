@@ -1,24 +1,15 @@
-import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
 import { Card } from "@/components/card";
+import { StaleNote } from "@/components/stale-note";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { Achievement, fetchStats } from "@/lib/api";
+import { useApp } from "@/lib/app-context";
 
 export function AchievementsCard() {
     const theme = useTheme();
-    const [badges, setBadges] = useState<Achievement[]>([]);
-    
-    useFocusEffect(
-        useCallback(() => {
-            fetchStats()
-                .then((s) => setBadges(s.achievements))
-                .catch(() => {}); // offline: the card stays hidden
-        }, []),
-    );
+    const badges = useApp().stats.achievements;
     
     if (badges.length === 0) return null;
     const earned = badges.filter((b) => b.earned).length;
@@ -41,6 +32,7 @@ export function AchievementsCard() {
                     </View>
                 </View>
             ))}
+            <StaleNote />
         </Card>
     );
 }

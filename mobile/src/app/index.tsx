@@ -7,9 +7,9 @@ import { StepRing } from "@/components/step-ring";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { WeekBars } from "@/components/week-bars";
+import { StaleNote } from "@/components/stale-note";
 
 import { MaxContentWidth, Spacing } from "@/constants/theme";
-import { useStreak } from "@/hooks/use-streak";
 import { useTheme } from "@/hooks/use-theme";
 import { useWeek } from "@/hooks/use-week";
 import { useApp } from "@/lib/app-context";
@@ -24,8 +24,8 @@ const STATUS_MESSAGES = {
 } as const;
 
 export default function HomeScreen() {
-  const { steps, status, sync, tracking, setTracking, goal, body } = useApp();
-  const streak = useStreak();
+  const { steps, status, sync, tracking, setTracking, goal, body, stats } = useApp();
+  const streak = stats.streak;
   const { days } = useWeek();
   const theme = useTheme();
   
@@ -118,6 +118,7 @@ export default function HomeScreen() {
               )}
             </Card>
           </View>
+          <StaleNote />
           
           <View style={styles.row}>
             <Card style={styles.half}>

@@ -3,6 +3,8 @@ import { createContext, ReactNode, useContext } from 'react';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminder } from '@/hooks/use-reminder';
 import { useStepCounter } from '@/hooks/use-step-counter';
+import { useStats } from '@/hooks/use-stats';
+
 import { Body } from '@/lib/api';
 
 type AppState = ReturnType<typeof useStepCounter> & {
@@ -12,6 +14,7 @@ type AppState = ReturnType<typeof useStepCounter> & {
     updateBody: (heightCm: number, weightKg: number) => Promise<void>;
     pendingProfile: boolean;
     reminder: ReturnType<typeof useReminder>;
+    stats: ReturnType<typeof useStats>;
 };
 
 const AppContext = createContext<AppState | null>(null);
@@ -19,6 +22,7 @@ const AppContext = createContext<AppState | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
     const counter = useStepCounter();
     const profile = useProfile();
+    const stats = useStats();
     const reminder = useReminder(profile.goal !== null && counter.steps >= profile.goal);
     
     return (
@@ -31,6 +35,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 updateBody: (heightCm, weightKg) => profile.edit({ heightCm, weightKg }),
                 pendingProfile: profile.pending,
                 reminder,
+                stats,
             }}
         >
             {children}

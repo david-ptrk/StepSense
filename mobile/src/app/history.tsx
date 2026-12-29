@@ -1,16 +1,15 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
 
 import { Card } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { WeekBars } from "@/components/week-bars";
+import { StaleNote } from "@/components/stale-note";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useWeek } from "@/hooks/use-week";
-import { WeekSummary, fetchStats } from "@/lib/api";
 import { useApp } from "@/lib/app-context";
 
 function formatDate(key: string) {
@@ -34,10 +33,9 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export default function HistoryScreen() {
-  const { goal, steps } = useApp();
+  const { goal, steps, stats } = useApp();
   const theme = useTheme();
   const { days, reload } = useWeek();
-  const [summary, setSummary] = useState<WeekSummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   
   // Today uses the live count from the sensor
@@ -47,27 +45,13 @@ export default function HistoryScreen() {
     [days, steps],
   );
   
-  const loadSummary = useCallback(async () => {
-    try {
-      const stats = await fetchStats();
-      setSummary(stats.week);
-    } catch {
-      // offline: the summary stays hidden
-    }
-  }, []);
-  
-  useFocusEffect(
-    useCallback(() => {
-      loadSummary();
-    }, [loadSummary]),
-  );
-  
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([reload(), loadSummary()]);
+    await Promise.all([reload(), stats.refresh()]);
     setRefreshing(false);
   };
   
+  const summary = stats.week;
   const change = summary?.changePercent;
   
   return (
@@ -97,6 +81,7 @@ export default function HistoryScreen() {
                 {change}% vs the 7 days before
               </ThemedText>
             )}
+            <StaleNote />
           </Card>
           
           <Card>
