@@ -13,6 +13,18 @@ const NOTIFICATION = {
     contentTemplate: 'Counting steps. %d today',
 };
 
+const LAST_SYNC_KEY = 'stepsense_last_sync';
+
+// How many days to check: everything since the last successful sync, at least 7, at most 30
+function catchUpDays(lastOk: string | null) {
+    if (!lastOk) return 7;
+    const [y, m, d] = lastOk.split('-').map(Number);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((today.getTime() - new Date(y, m - 1, d).getTime()) / 86400000);
+    return Math.max(7, Math.min(30, diff + 1));
+}
+
 function dateKey(d: Date) {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -55,12 +67,26 @@ export function useStepCounter() {
         let cancelled = false;
         let subscription: { remove: () => void } | undefined;
         
-        const runSync = async (days: number) => {
+        // After a failed sync the next one checks every missed day, not just today
+        let needsCatchUp = true;
+        let lastOk: string | null = null;
+        let running = false;
+        
+        const runSync = async () => {
+            if (running) return;
+            running = true;
+            const days = needsCatchUp ? catchUpDays(lastOk) : 1;
             try {
                 await syncDays(days);
+                needsCatchUp = false;
+                lastOk = dateKey(new Date());
+                SecureStore.setItemAsync(LAST_SYNC_KEY, lastOk).catch(() => {});
                 if (!cancelled) setSync('synced');
             } catch {
+                needsCatchUp = true;
                 if (!cancelled) setSync('offline');
+            } finally {
+                running = false;
             }
         };
         
@@ -98,7 +124,9 @@ export function useStepCounter() {
                 await refreshTotal();
                 if (cancelled) return;
                 subscription = Pedometer.subscribeToChanges((event) => setTotal(event.steps));
-                runSync(7); // catch up days when the app was closed, e.g. across midnight
+                
+                lastOk = await SecureStore.getItemAsync(LAST_SYNC_KEY).catch(() => null);
+                runSync(); // catches up every day since the last successful sync
             } catch {
                 if (!cancelled) setStatus('unavailable');
             }
@@ -106,7 +134,7 @@ export function useStepCounter() {
         
         const interval = setInterval(() => {
             refreshTotal(); // also switches to the new day at midnight
-            runSync(1);
+            runSync();
         }, 15000);
         
         return () => {

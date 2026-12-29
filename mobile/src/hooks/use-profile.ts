@@ -10,9 +10,10 @@ type Local = {
     weightKg: number | null;
     changedAt: number;
     dirty: boolean; // changed on this phone and not yet accepted by the server
+    startDate: string | null;
 };
 
-const EMPTY: Local = { dailyGoal: null, heightCm: null, weightKg: null, changedAt: 0, dirty: false };
+const EMPTY: Local = { dailyGoal: null, heightCm: null, weightKg: null, changedAt: 0, dirty: false, startDate: null };
 
 function fromServer(p: Profile): Local {
     return {
@@ -21,6 +22,7 @@ function fromServer(p: Profile): Local {
         weightKg: p.weightKg,
         changedAt: p.profileChangedAt,
         dirty: false,
+        startDate: p.startDate,
     };
 }
 
@@ -70,8 +72,9 @@ export function useProfile() {
         readCache<Local>("profile")
             .then((cached) => {
                 if (cached && ref.current === EMPTY) {
-                    ref.current = cached;
-                    setLocal(cached);
+                    const restored = { ...cached, startDate: cached.startDate ?? null };
+                    ref.current = restored;
+                    setLocal(restored);
                 }
             })
             .finally(() => {
@@ -105,5 +108,6 @@ export function useProfile() {
         weightKg: local.weightKg,
         pending: local.dirty,
         edit,
+        startDate: local.startDate ?? null,
     };
 }

@@ -143,14 +143,21 @@ export type Profile = {
     heightCm: number | null;
     weightKg: number | null;
     profileChangedAt: number; // when it was last changed, ms
+    startDate: string | null; // earliest day the server accepts steps for
 };
 
 function toProfile(user: Record<string, unknown>): Profile {
+    const created = typeof user.createdAt === 'string' ? new Date(user.createdAt) : null;
     return {
         dailyGoal: user.dailyGoal as number,
         heightCm: (user.heightCm as number | null) ?? null,
         weightKg: (user.weightKg as number | null) ?? null,
         profileChangedAt: (user.profileChangedAt as number | undefined) ?? 0,
+        // Same rule as the server: one day of grace before the account was created
+        startDate:
+            created && !Number.isNaN(created.getTime())
+                ? new Date(created.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+                : null,
     };
 }
 

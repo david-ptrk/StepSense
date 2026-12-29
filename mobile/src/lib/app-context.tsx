@@ -15,6 +15,7 @@ type AppState = ReturnType<typeof useStepCounter> & {
     pendingProfile: boolean;
     reminder: ReturnType<typeof useReminder>;
     stats: ReturnType<typeof useStats>;
+    startDate: string | null;
 };
 
 const AppContext = createContext<AppState | null>(null);
@@ -36,6 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 pendingProfile: profile.pending,
                 reminder,
                 stats,
+                startDate: profile.startDate,
             }}
         >
             {children}
