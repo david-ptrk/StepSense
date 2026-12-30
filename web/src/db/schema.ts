@@ -11,6 +11,18 @@ export const users = sqliteTable('users', {
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 
+export const passwordResets = sqliteTable('password_resets', {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+        .notNull()
+        .unique()
+        .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
+
 export const sessions = sqliteTable('sessions', {
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: integer('user_id')
