@@ -72,3 +72,13 @@ The development build loads its code from the laptop, so a fully offline restart
 - No deployment setup: SQLite and a laptop-based server, for local development only.
 - Streaks are judged by your current daily goal for every past day, so raising the goal can shorten a streak. Badges already earned are kept.
 - Saved copies on the phone (profile, streak, summary, badges) are cleared when you log out, so another account never sees them.
+
+## Deployment
+
+- **Backend and web:** Next.js on Vercel (Root Directory `web`, region Singapore), database on Turso (libSQL).
+- **Environment variables** (set in Vercel): `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`.
+- **Schema changes:** run `npx drizzle-kit push` with the two variables exported (type the token with `read -rsp` so it stays out of shell history).
+- **Phone app:** `eas build --profile preview --platform android` produces an installable APK that talks to the Vercel server (address set in `eas.json`).
+- **Local development:** without the Turso variables, the server uses a local `stepsense.db` file.
+
+Known limitations: login rate limiting is in memory, so it is weaker on serverless; the free tiers of Vercel (personal use) and Turso have usage limits.
