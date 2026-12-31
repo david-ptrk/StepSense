@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -17,6 +18,7 @@ import {
 } from '@/lib/auth';
 import { allowAttempt, clearAttempts } from "@/lib/rate-limit";
 import { changePassword, deleteAccount } from '@/lib/account';
+import { requestReset, resetPassword } from "@/lib/password-reset";
 
 async function startSession(userId: number) {
     const { token, expiresAt } = await createSession(userId);
@@ -90,7 +92,10 @@ export async function updateGoalAction(formData: FormData) {
     revalidatePath('/'); // reload the dashboard with the new goal
 }
 
-type FormState = { error?: string; message?: string };
+type FormState = {
+    error?: string;
+    message?: string
+};
 
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
     const user = await getCurrentUser();
@@ -118,4 +123,40 @@ export async function deleteAccountAction(_prev: FormState, formData: FormData):
     
     (await cookies()).delete(SESSION_COOKIE);
     redirect('/login');
+}
+
+type ResetState = {
+    error?: string;
+    step?: 'code';
+    email?: string;
+    done?: boolean
+};
+
+export async function requestResetAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
+    const email = String(formData.get('email') ?? '').trim().toLowerCase();
+    if (!email.includes('@') || email.length > 254) {
+        return { error: 'Enter a valid email address' };
+    }
+    if (!allowAttempt(`forgot:${email}`)) {
+        return { error: 'Too many requests. Try again later.' };
+    }
+    // Same answer whether or not the account exists; the email is sent after responding.
+    after(() => requestReset(email).catch((e) => console.error('reset email failed', e)));
+    return { step: 'code', email };
+}
+
+export async function resetPasswordAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
+    const email = String(formData.get('email') ?? '').trim().toLowerCase();
+    const code = String(formData.get('code') ?? '').trim();
+    const password = String(formData.get('password') ?? '');
+    const confirm = String(formData.get('confirm') ?? '');
+    
+    if (password !== confirm) return { step: 'code', email, error: 'The passwords do not match' };
+    if (!/^\d{6}$/.test(code)) {
+        return { step: 'code', email, error: 'Enter the 6-digit code from the email' };
+    }
+    
+    const result = await resetPassword(email, code, password);
+    if (!result.ok) return { step: 'code', email, error: result.error };
+    return { done: true };
 }

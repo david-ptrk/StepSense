@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { loginAction, signupAction } from "@/app/actions";
 
+import Link from "next/link";
+
 export default function LoginPage() {
     const [mode, setMode] = useState<'login' | 'signup'>('login');
     const [loginState, loginFormAction, loginPending] = useActionState(loginAction, {});
@@ -42,6 +44,11 @@ export default function LoginPage() {
                 >
                     {pending ? 'Please wait…' : isLogin ? 'Log in' : 'Sign up'}
                 </button>
+                {isLogin && (
+                    <Link href="/forgot-password" className="text-sm opacity-60">
+                        Forgot password?
+                    </Link>
+                )}
             </form>
             
             <button
